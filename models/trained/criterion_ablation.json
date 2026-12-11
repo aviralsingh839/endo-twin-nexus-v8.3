@@ -1,0 +1,333 @@
+{
+  "preregistration": "docs/PREREGISTRATION_CRITERION_ABLATION.md (commit 3b444d7)",
+  "dataset": "data/public/PCOS_data.csv (public Kaggle PCOS, Kerala India, N=541)",
+  "protocol": "5x5 RepeatedStratifiedKFold, random_state=42, soft-voting ensemble, participant-clustered bootstrap 1000 draws",
+  "blocks": {
+    "B1_cycle": [
+      "Cycle(R/I)",
+      "Cycle length(days)"
+    ],
+    "B2_ha": [
+      "hair growth(Y/N)",
+      "Pimples(Y/N)",
+      "Hair loss(Y/N)"
+    ],
+    "B2_ha_strict": [
+      "hair growth(Y/N)",
+      "Pimples(Y/N)"
+    ],
+    "B3_metabolic": [
+      "Skin darkening (Y/N)",
+      "Weight gain(Y/N)",
+      "Fast food (Y/N)",
+      "Reg.Exercise(Y/N)"
+    ],
+    "Vitals": [
+      "Age (yrs)",
+      "BMI",
+      "Pulse rate(bpm)",
+      "BP _Systolic (mmHg)",
+      "BP _Diastolic (mmHg)",
+      "Waist:Hip Ratio"
+    ]
+  },
+  "gate": {
+    "min_auc": 0.75,
+    "min_auc_ci_lower": 0.7,
+    "min_sens90": 0.6,
+    "max_ece": 0.1
+  },
+  "runs": {
+    "R0": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Cycle(R/I)",
+        "Cycle length(days)",
+        "hair growth(Y/N)",
+        "Pimples(Y/N)",
+        "Hair loss(Y/N)",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 15,
+      "roc_auc": 0.8949,
+      "auc_ci_lower": 0.8637,
+      "auc_ci_upper": 0.9233,
+      "sensitivity_at_90_specificity": 0.7345,
+      "balanced_accuracy": 0.8153,
+      "pr_auc": 0.8281,
+      "ece": 0.0761,
+      "passes_gate": true
+    },
+    "R1": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "hair growth(Y/N)",
+        "Pimples(Y/N)",
+        "Hair loss(Y/N)",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 13,
+      "roc_auc": 0.8726,
+      "auc_ci_lower": 0.8356,
+      "auc_ci_upper": 0.9043,
+      "sensitivity_at_90_specificity": 0.7175,
+      "balanced_accuracy": 0.8138,
+      "pr_auc": 0.7928,
+      "ece": 0.0806,
+      "passes_gate": true
+    },
+    "R2": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Cycle(R/I)",
+        "Cycle length(days)",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 12,
+      "roc_auc": 0.8643,
+      "auc_ci_lower": 0.8283,
+      "auc_ci_upper": 0.897,
+      "sensitivity_at_90_specificity": 0.6045,
+      "balanced_accuracy": 0.7904,
+      "pr_auc": 0.7843,
+      "ece": 0.0775,
+      "passes_gate": true
+    },
+    "R2s": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Cycle(R/I)",
+        "Cycle length(days)",
+        "Hair loss(Y/N)",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 13,
+      "roc_auc": 0.8646,
+      "auc_ci_lower": 0.8287,
+      "auc_ci_upper": 0.896,
+      "sensitivity_at_90_specificity": 0.5989,
+      "balanced_accuracy": 0.7833,
+      "pr_auc": 0.7752,
+      "ece": 0.0757,
+      "passes_gate": false
+    },
+    "R2m": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Cycle(R/I)",
+        "Cycle length(days)"
+      ],
+      "n_features": 8,
+      "roc_auc": 0.7531,
+      "auc_ci_lower": 0.7101,
+      "auc_ci_upper": 0.794,
+      "sensitivity_at_90_specificity": 0.3898,
+      "balanced_accuracy": 0.7036,
+      "pr_auc": 0.5891,
+      "ece": 0.11,
+      "passes_gate": false
+    },
+    "R3": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 10,
+      "roc_auc": 0.8348,
+      "auc_ci_lower": 0.7966,
+      "auc_ci_upper": 0.8702,
+      "sensitivity_at_90_specificity": 0.548,
+      "balanced_accuracy": 0.7544,
+      "pr_auc": 0.7263,
+      "ece": 0.0851,
+      "passes_gate": false
+    },
+    "R3s": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Hair loss(Y/N)",
+        "Skin darkening (Y/N)",
+        "Weight gain(Y/N)",
+        "Reg.Exercise(Y/N)",
+        "Fast food (Y/N)"
+      ],
+      "n_features": 11,
+      "roc_auc": 0.8375,
+      "auc_ci_lower": 0.8005,
+      "auc_ci_upper": 0.8728,
+      "sensitivity_at_90_specificity": 0.548,
+      "balanced_accuracy": 0.7654,
+      "pr_auc": 0.7275,
+      "ece": 0.0826,
+      "passes_gate": false
+    },
+    "R4": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio"
+      ],
+      "n_features": 6,
+      "roc_auc": 0.6668,
+      "auc_ci_lower": 0.6174,
+      "auc_ci_upper": 0.7154,
+      "sensitivity_at_90_specificity": 0.2655,
+      "balanced_accuracy": 0.6172,
+      "pr_auc": 0.4691,
+      "ece": 0.1321,
+      "passes_gate": false
+    },
+    "B1only": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "Cycle(R/I)",
+        "Cycle length(days)"
+      ],
+      "n_features": 8,
+      "roc_auc": 0.7531,
+      "auc_ci_lower": 0.7101,
+      "auc_ci_upper": 0.794,
+      "sensitivity_at_90_specificity": 0.3898,
+      "balanced_accuracy": 0.7036,
+      "pr_auc": 0.5891,
+      "ece": 0.11,
+      "passes_gate": false
+    },
+    "B2only": {
+      "features": [
+        "Age (yrs)",
+        "BMI",
+        "Pulse rate(bpm)",
+        "BP _Systolic (mmHg)",
+        "BP _Diastolic (mmHg)",
+        "Waist:Hip Ratio",
+        "hair growth(Y/N)",
+        "Pimples(Y/N)",
+        "Hair loss(Y/N)"
+      ],
+      "n_features": 9,
+      "roc_auc": 0.8077,
+      "auc_ci_lower": 0.7648,
+      "auc_ci_upper": 0.8487,
+      "sensitivity_at_90_specificity": 0.4915,
+      "balanced_accuracy": 0.7275,
+      "pr_auc": 0.6905,
+      "ece": 0.0957,
+      "passes_gate": false
+    }
+  },
+  "deltas_vs_R0": {
+    "R1": {
+      "delta_auc": 0.0223,
+      "signal_lost_fraction": 0.0565
+    },
+    "R2": {
+      "delta_auc": 0.0306,
+      "signal_lost_fraction": 0.0775
+    },
+    "R2s": {
+      "delta_auc": 0.0303,
+      "signal_lost_fraction": 0.0767
+    },
+    "R2m": {
+      "delta_auc": 0.1418,
+      "signal_lost_fraction": 0.3591
+    },
+    "R3": {
+      "delta_auc": 0.0601,
+      "signal_lost_fraction": 0.1522
+    },
+    "R3s": {
+      "delta_auc": 0.0574,
+      "signal_lost_fraction": 0.1454
+    },
+    "R4": {
+      "delta_auc": 0.2281,
+      "signal_lost_fraction": 0.5776
+    }
+  },
+  "rule0": {
+    "rule": "Cycle(R/I)==4 AND (hair growth==1 OR Pimples==1)",
+    "sensitivity": 0.4915,
+    "sensitivity_ci": [
+      0.4188,
+      0.5646
+    ],
+    "specificity": 0.9231,
+    "specificity_ci": [
+      0.8911,
+      0.9462
+    ],
+    "ppv_in_sample": 0.7565,
+    "npv_in_sample": 0.7887,
+    "confusion": {
+      "tp": 87,
+      "fp": 28,
+      "tn": 336,
+      "fn": 90
+    }
+  },
+  "decision": {
+    "verdict": "FAIL",
+    "permitted_wording": "criterion-assisted pre-ultrasound triage; 0.8961 is NOT a screening number. Criterion-free floor R3 = 0.8348 also fails the gate -> NOT VALIDATED as screening."
+  },
+  "disclaimer": "Retrospective single-cohort ablation; no external validation."
+}

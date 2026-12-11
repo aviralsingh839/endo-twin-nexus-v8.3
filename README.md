@@ -194,7 +194,7 @@ All models are audited via **Repeated Stratified 5x5 Cross-Validation (25 folds,
   * **ROC-AUC:** **`0.8961`** (95% CI: `[0.8641, 0.9231]`)
   * **Balanced Accuracy:** **`82.6%`** | **PR-AUC:** **`0.8212`**
   * **Sensitivity @ 90% Specificity:** **`75.7%`** | **ECE:** **`0.0445`**
-  * **Clinical Gate Verdict:** **`PASS`** — this is the only **screening** claim.
+  * **Clinical Gate Verdict:** **`PASS`** — but see the criterion ablation below: Tier A is **not a screening claim**.
 * **Tier B: Tier A + Laboratory Biomarkers (22 features, AMH/LH/FSH/TSH/PRL/RBS/Vit D):**
   * **ROC-AUC:** **`0.8957`** (95% CI: `[0.8628, 0.9234]`) | Gate Verdict: **`PASS`**
   * *Honest finding: Tier B is statistically indistinguishable from Tier A — labs without imaging add no discrimination in this cohort. Reported, not hidden.*
@@ -207,6 +207,32 @@ All models are audited via **Repeated Stratified 5x5 Cross-Validation (25 folds,
   * **Hypertension & Cardiovascular Strain:** ACC/AHA 2017 Blood Pressure guideline flag.
   * **Metabolic Syndrome & Central Adiposity:** NCEP-ATP III / IDF Consensus criteria flag.
   * **Hypothyroidism:** ATA Guideline mandate (`NEEDS TSH LAB TEST`). (Removes circular ML predicting rules from their own inputs).
+
+### Criterion Ablation: why Tier A is triage, not screening
+
+Pre-registered at `docs/PREREGISTRATION_CRITERION_ABLATION.md` (`3b444d7`) **before** any result existed; artefact in `models/trained/criterion_ablation.json`, enforced by `tests/test_criterion_ablation.py`.
+
+Tier A contains `Cycle(R/I)` (Rotterdam criterion 1) and `hair growth` / `Pimples` (criterion 2 proxies). Meeting 2 of 3 criteria is diagnostic, so the ablation removes those blocks on the same frozen 25 folds:
+
+| Run | Features | ROC-AUC (95% CI) | Sens@90% spec | ΔAUC vs R0 |
+|---|---|---|---|---|
+| `R0` full Tier A | 15 | 0.8949 (0.8637–0.9233) | 0.7345 | — |
+| `R1` − cycle block | 13 | 0.8726 (0.8356–0.9043) | 0.7175 | 0.0223 |
+| `R2` − hyperandrogenism block | 12 | 0.8643 (0.8283–0.8970) | 0.6045 | 0.0306 |
+| `R3` − **both** (primary) | 10 | **0.8348 (0.7966–0.8702)** | **0.5480** | 0.0601 |
+| `R4` vitals only | 6 | 0.6668 (0.6174–0.7154) | 0.2655 | 0.2281 |
+| `B1only` vitals + cycle | 8 | 0.7531 (0.7101–0.7940) | 0.3898 | 0.1418 |
+| `B2only` vitals + HA | 9 | 0.8077 (0.7648–0.8487) | 0.4915 | 0.0872 |
+| `Rule0` irregular ∧ (hair ∨ acne) | 0 | — | 0.4915 (spec 0.9231) | — |
+
+**Pre-registered verdict: `FAIL`.** Removing both criterion blocks costs only 0.060 AUC (Signal-Lost Fraction 0.15), so the 0.896 was *not* materially criterion-inflated — but the criterion-free model drops to 0.548 sensitivity at 90% specificity and misses the pre-existing gate (≥0.60). Both models therefore fail the *screening* frame, for different reasons:
+
+* Tier A passes the validation gate but is **criterion-assisted pre-ultrasound triage** — 2 of its 15 inputs are the diagnostic criteria themselves.
+* The criterion-free surrogate `R3` = **0.8348 (0.7966–0.8702)** is reported as **`NOT validated as screening`**: respectable discrimination, insufficient sensitivity at the specificity a screen requires.
+
+Operational number to quote: **0.735 sensitivity at 90% specificity, on top of an irregular-cycle history** — not "0.896 screening".
+
+**Accuracy saturation (measured, not asserted):** on the same frozen folds, 3-seed probability averaging moved AUC by −0.0009 (95% CI −0.0024 to +0.0007), four engineered vitals features (pulse pressure, MAP, BMI×WHR, age×BMI) by −0.0016 (−0.0052 to +0.0017), and both together by −0.0016. All CIs include zero. There is no honest accuracy headroom left on N=541; a higher number on this dataset would come from leakage, not modelling.
 
 ### How to Test Any Test Subject:
 ```bash

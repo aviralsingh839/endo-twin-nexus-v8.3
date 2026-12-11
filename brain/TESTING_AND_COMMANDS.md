@@ -19,6 +19,7 @@ Always prefer running **targeted** test files first, then the full suite when ne
 #### Categorized Test Suite Map (`tests/` — 45 files)
 
 **Disease Branches & AI Models**
+- `tests/test_criterion_ablation.py` — **Pre-registered Tier A criterion ablation** (decision rule applied verbatim to `models/trained/criterion_ablation.json`; no refit, ~4 s)
 - `tests/test_pcos_model_honesty_v12.py` — **V12.0 Pure-Software Honesty, Tier A/B/C Conformal Routing, Cycle(R/I) & Bleeding Separation, C-VoI Triage, Longitudinal Tracking & Continuous ODE**
 - `tests/test_disease_branches.py` — 5 disease branches (PCOS, Endo, Diabetes, POTS, Thyroid)
 - `tests/test_disease_modules.py` — Core disease modules
@@ -125,6 +126,7 @@ cd android/patient && ./gradlew assembleDebug --no-daemon
 .venv/bin/python src/train_models.py
 .venv/bin/python src/evaluation/honest_eval.py
 .venv/bin/python src/research_dynamics/conformal_voi_triage.py
+.venv/bin/python -m src.research_dynamics.criterion_ablation   # ~4 min, writes models/trained/criterion_ablation.json
 .venv/bin/python src/disease_modules/nhanes_metabolic_screener.py
 .venv/bin/python src/train_multi_disease.py
 .venv/bin/python src/disease_branches/train_branch_models.py

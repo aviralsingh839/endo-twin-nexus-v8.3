@@ -14,6 +14,8 @@ Public Kaggle PCOS cohort, Kerala India, N=541 (177+/364-), 5x5 nested CV, 25 fo
 | C | 25, + ultrasound | 0.9600 (0.9422-0.9746) | 0.893 | 0.876 | 0.040 |
 
 - **Tier B is a null result**: equal to Tier A. Labs without imaging add no discrimination here.
+- **Tier A is NOT a screening claim** (pre-registered criterion ablation, `docs/PREREGISTRATION_CRITERION_ABLATION.md` @ `3b444d7`, artefact `models/trained/criterion_ablation.json`): removing the cycle block costs 0.0223 AUC, the HA block 0.0306, both 0.0601 (L=0.15) — so leakage is small — but the criterion-free `R3` is 0.8348 (0.7966–0.8702) with sens@90%spec 0.548 and **fails the gate**. Verdict `FAIL`; Tier A = *criterion-assisted pre-ultrasound triage*. Quote 0.735 sens @ 90% spec, never "0.896 screening".
+- **Accuracy is saturated on this cohort**: seed averaging (−0.0009, CI −0.0024..+0.0007) and engineered vitals features (−0.0016, CI −0.0052..+0.0017) both straddle zero. A higher number here would be leakage.
 - **Tier C has incorporation bias**: follicle counts are a Rotterdam criterion, so 0.96 is not a screening claim. Tier A is the screening claim.
 - Never call N=541 "private clinic data" — it is the public Kaggle/Kerala cohort.
 - C-VoI triage: `src/research_dynamics/conformal_voi_triage.py` → `models/trained/conformal_voi_triage.json`, which also carries `exact_replay_pareto_audit` (participant-clustered bootstrap LCB + policy selection) and `patient_records` (re-auditable without refitting).

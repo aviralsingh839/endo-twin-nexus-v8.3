@@ -32,6 +32,10 @@ To provide honest clinical reporting without target leakage or circular diagnost
    >
    > **Tier B null result:** Tier B scores 0.896 — identical to Tier A (0.896). Serum AMH/LH/FSH/TSH/PRL/RBS/Vit D add no discrimination over symptoms + vitals in this cohort. Reported as a finding, not omitted; it is the empirical reason this project does not sell "labs make it accurate".
 
+   > **Criterion ablation (pre-registered at `docs/PREREGISTRATION_CRITERION_ABLATION.md`, commit `3b444d7`, before any result existed):** Tier A holds 2 of the 3 Rotterdam criteria, so the screening framing was tested rather than assumed. On the same frozen 25 folds, removing the cycle block costs AUC 0.0223, removing the hyperandrogenism block 0.0306, removing both 0.0601 (Signal-Lost Fraction 0.15). Criterion leakage is therefore *small* — but the criterion-free model `R3` scores 0.8348 (0.7966–0.8702) with sensitivity 0.548 at 90% specificity and fails the pre-existing gate (≥0.60). **Pre-registered verdict: FAIL.** Tier A is **criterion-assisted pre-ultrasound triage**; 0.8961 must never be quoted as screening. Operational figure: 0.735 sensitivity at 90% specificity, conditional on an irregular-cycle history. Artefact `models/trained/criterion_ablation.json`, enforced by `tests/test_criterion_ablation.py`.
+   >
+   > **Accuracy saturation:** 3-seed averaging (−0.0009, CI −0.0024 to +0.0007) and four engineered vitals features (−0.0016, CI −0.0052 to +0.0017) both include zero on the same folds. No honest headroom remains on N=541.
+
 ---
 
 ## 3. Leakage-Free Clinical Evaluation Protocol

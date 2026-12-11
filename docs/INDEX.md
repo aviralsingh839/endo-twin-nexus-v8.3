@@ -9,6 +9,7 @@ This page is the map: four canonical documents, everything else is historical.
 |---|---|
 | [`QUICKSTART.md`](../QUICKSTART.md) | install, run, login, test — start here |
 | [`V11_TECHNICAL_REFERENCE.md`](V11_TECHNICAL_REFERENCE.md) | architecture, ML rigor, CLI surface |
+| [`PREREGISTRATION_CRITERION_ABLATION.md`](PREREGISTRATION_CRITERION_ABLATION.md) | pre-registered Tier A criterion-ablation protocol, decision rule, kill list |
 | [`../brain/INDEX.md`](../brain/INDEX.md) | task → exact file/class router (agent + human) |
 | [`../legacy/README.md`](../legacy/README.md) | what is frozen (Qt workstations, exports) and why |
 
