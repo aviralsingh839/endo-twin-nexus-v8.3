@@ -184,7 +184,7 @@ def test_stitch_backend_ble_scan_and_connect_mode(monkeypatch):
         }
     ]
     monkeypatch.setattr(BLEReader, "scan_devices", staticmethod(lambda timeout_s=4.0: list(fake_devices)))
-    monkeypatch.setattr(BLEReader, "start", lambda self: self._emit_state(f"connecting:ble:{self.target}"))
+    monkeypatch.setattr(BLEReader, "start", lambda self: None)
     monkeypatch.setattr(BLEReader, "stop", lambda self: None)
 
     port = _find_available_port(0)

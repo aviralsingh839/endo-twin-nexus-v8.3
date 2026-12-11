@@ -75,8 +75,8 @@ class StitchDesktopWindow(QMainWindow):
             download.cancel()
 
 
-def _start_backend_thread(app, host: str, port: int) -> tuple[uvicorn.Server, threading.Thread]:
-    config = uvicorn.Config(app, host=host, port=port, log_level="warning")
+def _start_backend_thread(app, host: str, port: int, tls_args: dict | None = None) -> tuple[uvicorn.Server, threading.Thread]:
+    config = uvicorn.Config(app, host=host, port=port, log_level="warning", **(tls_args or {}))
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -106,6 +106,9 @@ def main(argv=None) -> int:
     parser.add_argument("--tcp-port", type=int, default=7777, help="ESP32-S3 Wi-Fi TCP port")
     parser.add_argument("--listen-port", type=int, default=8765, help="Local FastAPI/WebSocket port")
     parser.add_argument("--server-only", action="store_true", help="Run backend server only (for headless/mobile LAN)")
+    parser.add_argument("--tls", action="store_true", help="Serve HTTPS with a generated self-signed cert (needed off-loopback)")
+    parser.add_argument("--no-auth", action="store_true", help="Disable the login gate (single-user demo only)")
+    parser.add_argument("--invite", default="", help="Invite code required to register additional accounts")
     args = parser.parse_args(argv)
 
     if args.demo:
@@ -128,22 +131,45 @@ def main(argv=None) -> int:
         "self-learning": "ENDO-TWIN NEXUS — Self-Learning & Calibration Studio",
     }
     route = route_map.get(args.role, "/")
-    local_url = f"http://127.0.0.1:{listen_port}{route}"
-    lan_url = f"http://{lan_ip}:{listen_port}{route}"
+    scheme = "https" if args.tls else "http"
+    local_url = f"{scheme}://127.0.0.1:{listen_port}{route}"
+    lan_url = f"{scheme}://{lan_ip}:{listen_port}{route}"
     title = title_map.get(args.role, "ENDO-TWIN NEXUS")
 
-    fastapi_app = create_app(initial_mode=mode)
+    tls_args = {}
+    if args.tls:
+        from desktop.stitch_ui.security import ensure_self_signed_cert
+
+        cert, key = ensure_self_signed_cert(_REPO_ROOT / "data" / "auth" / "tls", [lan_ip])
+        tls_args = {"ssl_certfile": str(cert), "ssl_keyfile": str(key)}
+
+    fastapi_app = create_app(
+        initial_mode=mode,
+        require_auth=not args.no_auth,
+        invite_code=args.invite or None,
+    )
+    if fastapi_app.state.auth is not None:
+        print(f"Login gate: ON   Invite code: {fastapi_app.state.auth.invite_code}")
 
     if args.server_only:
         print(f"ENDO-TWIN NEXUS ({args.role.title()} Offline Server) running at:\n  Local:  {local_url}\n  Mobile: {lan_url}")
-        uvicorn.run(fastapi_app, host="0.0.0.0", port=listen_port, log_level="info")
+        uvicorn.run(fastapi_app, host="0.0.0.0", port=listen_port, log_level="info", **tls_args)
         return 0
 
-    server, _ = _start_backend_thread(fastapi_app, host="0.0.0.0", port=listen_port)
+    server, _ = _start_backend_thread(fastapi_app, host="0.0.0.0", port=listen_port, tls_args=tls_args)
     print(f"ENDO-TWIN NEXUS {args.role.title()} Desktop App started (100% offline)\n  Desktop: {local_url}\n  Mobile (same Wi-Fi): {lan_url}")
 
     qt_app = QApplication.instance() or QApplication(sys.argv)
     win = StitchDesktopWindow(url=local_url, lan_url=lan_url, title=title)
+    if args.tls:
+        try:  # the cert is ours and pinned to this machine, so accept it in the bundled window only
+            win.web.page().certificateError.connect(
+                lambda err: err.acceptCertificate()
+                if err.url().host() in ("127.0.0.1", "localhost", get_lan_ip())
+                else None
+            )
+        except Exception:
+            pass
     win.show()
     rc = qt_app.exec()
 

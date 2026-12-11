@@ -120,8 +120,9 @@ def test_streaming_feature_processor_metrics():
         s = SensorSample(
             timestamp_s=t,
             ms=int(i * 50),
-            ir=int(1200.0 + 60.0 * np.sin(2 * np.pi * 1.2 * (i / fs))),
-            red=int(1000.0 + 40.0 * np.sin(2 * np.pi * 1.2 * (i / fs))),
+            # realistic 18-bit MAX30102 counts (DC > MIN_IR_FINGER_PRESENT=5000, PI ~0.8%)
+            ir=int(40000.0 + 320.0 * np.sin(2 * np.pi * 1.2 * (i / fs))),
+            red=int(32000.0 + 200.0 * np.sin(2 * np.pi * 1.2 * (i / fs))),
             ax_g=0.05,
             ay_g=0.05,
             az_g=float(az),

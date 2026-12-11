@@ -70,11 +70,10 @@ def test_hardware_disconnected_honesty_patient_app(qapp):
     # Wearable pill and badges must indicate disconnected with stabilization guidance
     pill_text = pw.wearable_pill.text()
     assert "Wearable Disconnected" in pill_text
-    assert "15–30s" in pill_text or "15-30s" in pill_text
+    assert "Click to Connect" in pill_text
 
     badge_text = pw.live_conn_badge.text()
     assert "Disconnected" in badge_text
-    assert "15-30s" in badge_text or "15–30s" in badge_text
 
     # Live graphs should have empty streams initially in live mode
     assert len(pw.live_graph.streams["Heart Rate"]) == 0

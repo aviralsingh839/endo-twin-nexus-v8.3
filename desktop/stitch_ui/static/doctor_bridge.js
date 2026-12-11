@@ -172,77 +172,32 @@
     renderRealRoster(merged);
   }
 
-  function mountDoctorLoginGate() {
-    if (localStorage.getItem("endotwin_doctor_logged_in") === "1") {
-      loadLocalAndCloudPatients([]);
+  // The doctor page is already role-gated by the server; this only confirms the
+  // session and offers a real sign-out. No second, client-side login.
+  async function mountDoctorLoginGate() {
+    let me = null;
+    try {
+      me = await fetch("/api/auth/me").then((r) => r.json());
+    } catch (_) {}
+    if (!me || !me.authenticated || !me.user || me.user.role !== "doctor") {
+      window.location.href = "/?login=1&role=doctor";
       return;
     }
-    const overlay = document.createElement("div");
-    overlay.id = "doctor-login-gate";
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:99999;background:rgba(21,18,32,0.96);" +
-      "display:flex;align-items:center;justify-content:center;padding:20px;";
-    overlay.innerHTML = `
-      <div style="width:100%;max-width:440px;background:#1C182B;border:1px solid rgba(184,161,245,0.35);border-radius:14px;padding:24px;color:#F2EDF8;font-family:'Space Grotesk',Inter,sans-serif;">
-        <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#B8A1F5;margin-bottom:4px;">ENDO-TWIN NEXUS · DOCTOR CLINICAL WORKSTATION</div>
-        <h2 style="font-size:20px;font-weight:800;margin:0 0 6px 0;">Clinician Sign In</h2>
-        <p style="font-size:12px;color:#A49BB8;margin:0 0 16px 0;">Log in to your Doctor Cloud Sync account to load your real linked patients, or continue offline with local clinic records.</p>
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <input id="dl-url" value="https://endo-twin-nexus-v10.onrender.com" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Cloud Server URL"/>
-          <input id="dl-user" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Doctor Username (or Display Name for local)"/>
-          <input id="dl-pass" type="password" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Password"/>
-          <div style="display:flex;gap:8px;margin-top:4px;">
-            <button id="dl-cloud-in" type="button" style="flex:1;background:#B8A1F5;color:#0D0B14;border:none;border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Doctor Cloud Login</button>
-            <button id="dl-cloud-reg" type="button" style="flex:1;background:#1C182B;color:#B8A1F5;border:1px solid rgba(184,161,245,0.35);border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Register Doctor</button>
-          </div>
-          <button id="dl-local" type="button" style="background:#1C182B;color:#6DD6A0;border:1px solid rgba(109,214,160,0.35);border-radius:8px;padding:10px;font-weight:700;font-size:12px;cursor:pointer;">Continue Offline (Local Clinic)</button>
-          <div id="dl-status" style="font-size:11px;color:#F2C078;min-height:16px;"></div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(overlay);
-
-    async function doDocCloud(isRegister) {
-      const server_url = document.getElementById("dl-url").value.trim();
-      const username = document.getElementById("dl-user").value.trim();
-      const password = document.getElementById("dl-pass").value;
-      const st = document.getElementById("dl-status");
-      if (!username || !password) {
-        st.textContent = "Enter doctor username and password.";
-        return;
-      }
-      st.textContent = isRegister ? "Registering doctor account..." : "Signing into Doctor Cloud...";
-      try {
-        const res = await fetch("/api/doctor/cloud_login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ server_url, username, password, register: isRegister, display_name: username }),
-        }).then((r) => r.json());
-        if (res.ok) {
-          const docName = (res.user && res.user.display_name) || username;
-          localStorage.setItem("endotwin_doctor_logged_in", "1");
-          localStorage.setItem("endotwin_doctor_name", docName);
-          overlay.remove();
-          await loadLocalAndCloudPatients(res.patients || []);
-          showDoctorToast(`Signed in as ${docName} (${(res.patients || []).length} cloud patients)`);
-        } else {
-          st.textContent = res.error || "Doctor login failed.";
-        }
-      } catch (e) {
-        st.textContent = `Offline / unreachable: ${e}`;
-      }
-    }
-
-    document.getElementById("dl-cloud-in").onclick = () => doDocCloud(false);
-    document.getElementById("dl-cloud-reg").onclick = () => doDocCloud(true);
-    document.getElementById("dl-local").onclick = async () => {
-      const docName = document.getElementById("dl-user").value.trim() || "Clinician";
-      localStorage.setItem("endotwin_doctor_logged_in", "1");
-      localStorage.setItem("endotwin_doctor_name", docName);
-      overlay.remove();
-      await loadLocalAndCloudPatients([]);
-      showDoctorToast(`Signed in offline as ${docName}`);
+    localStorage.setItem("endotwin_doctor_name", me.user.display_name || me.user.username);
+    scrubFakeDoctorMockup(me.user.display_name || me.user.username, 0);
+    loadLocalAndCloudPatients([]);
+    const btn = document.createElement("button");
+    btn.id = "btn-doctor-signout";
+    btn.textContent = `Sign out · ${me.user.username}`;
+    btn.style.cssText =
+      "position:fixed;right:16px;bottom:16px;z-index:9999;background:#1C182B;color:#B8A1F5;" +
+      "border:1px solid rgba(184,161,245,.35);border-radius:8px;padding:8px 12px;" +
+      "font:700 11px 'Space Grotesk',Inter,sans-serif;cursor:pointer;";
+    btn.onclick = async () => {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      window.location.href = "/?login=1&role=doctor";
     };
+    document.body.appendChild(btn);
   }
 
   function connectWS() {
@@ -254,7 +209,6 @@
     } catch (_) {}
   }
 
-  scrubFakeDoctorMockup(localStorage.getItem("endotwin_doctor_name") || "Clinician", 0);
   mountDoctorLoginGate();
   connectWS();
 })();

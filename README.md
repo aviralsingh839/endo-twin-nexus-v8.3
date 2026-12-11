@@ -5,6 +5,22 @@
 > *Clinical decisions must be made by qualified healthcare professionals.*  
 > **New in V11:** Consolidated 4-module [`src/research_dynamics/`](src/research_dynamics/) (ENDO-ECHO recovery precision, ENDO-SYNC lag/Morlet wavelet/EDI, ENDO-FORECAST Kalman/BOCPD/Ridge VAR, Longitudinal DES, ENDO-QUERY VoI, A–H grouped nested CV with Bonferroni paired contrasts, schema-v2 lab/DES store), leakage-free [`honest_eval.py`](src/evaluation/honest_eval.py), auditable LAC conformal calibration, and 29-byte BLE telemetry decoding. See [**`docs/V11_TECHNICAL_REFERENCE.md`**](docs/V11_TECHNICAL_REFERENCE.md).
 
+## 🚀 Run it
+
+```bash
+make bootstrap && make run      # → http://127.0.0.1:8765  (login gate first)
+make doctor                     # → clinician workstation, role-gated
+make run-tls                    # → HTTPS with a generated self-signed cert
+make test-fast                  # → login + AI engines + UI + boundary tests (~15 s)
+```
+
+**Secure login is on by default.** Passwords are salted scrypt verifiers, the account store is
+AES-GCM encrypted at rest (`data/auth/`, `0600`), sessions are opaque `HttpOnly; SameSite=Strict`
+cookies, identity comes from the session (never the request body), `/api/doctor/*` requires the
+doctor role, and 5 failed logins lock the account for 60 s. `--tls` encrypts transport for
+mobile/LAN clients. Details and the one honest gap: [`QUICKSTART.md`](QUICKSTART.md).
+
+
 ---
 
 ## 🏆 CBSE National Science Exhibition (2026–2027) Official Suite

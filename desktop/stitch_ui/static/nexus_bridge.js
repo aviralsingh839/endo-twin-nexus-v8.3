@@ -187,6 +187,22 @@
       epochEl.textContent = hw.sample_count > 0 ? `SAMPLES #${hw.sample_count}` : "SAMPLES #0";
     }
 
+    // Sidebar provenance/rate — never show invented CRC or sample-rate numbers
+    const provEl = document.getElementById("sidebar-provenance");
+    const rateEl = document.getElementById("sidebar-rate");
+    const syncBadge = document.getElementById("sidebar-sync-badge");
+    if (provEl) {
+      provEl.textContent = `PROVENANCE: ${hw.provenance || "DISCONNECTED"}`;
+      provEl.className = isConnected ? "text-secondary" : "text-error";
+    }
+    if (rateEl) {
+      rateEl.textContent = isConnected ? `SAMPLES: ${hw.sample_count || 0}` : "RATE: --";
+    }
+    if (syncBadge) {
+      syncBadge.textContent = isDemo ? "DEMO" : (isConnected ? "LIVE" : "OFFLINE");
+      syncBadge.className = isConnected ? "text-secondary" : "text-error";
+    }
+
     // Update Cloud status pill if mounted
     const cloud = state.cloud;
     const pill = document.getElementById("cloud-sync-pill");
@@ -207,9 +223,16 @@
     }
   }
 
-  // Real Patient Login Gate (Cloud Account OR Local Offline Profile)
-  function mountPatientLoginGate() {
-    if (localStorage.getItem("endotwin_patient_logged_in") === "1") return;
+  // Real login gate: server-side session, HttpOnly cookie. Identity is never claimed by the client.
+  async function mountPatientLoginGate() {
+    let session = null;
+    try {
+      const res = await fetch("/api/auth/me").then((r) => r.json());
+      if (res && res.authenticated) session = res.user;
+    } catch (_) {}
+    if (session) return session;
+
+    const wantedRole = new URLSearchParams(window.location.search).get("role") === "doctor" ? "doctor" : "patient";
     const overlay = document.createElement("div");
     overlay.id = "patient-login-gate";
     overlay.style.cssText =
@@ -217,79 +240,54 @@
       "display:flex;align-items:center;justify-content:center;padding:20px;";
     overlay.innerHTML = `
       <div style="width:100%;max-width:440px;background:#1C182B;border:1px solid rgba(184,161,245,0.35);border-radius:14px;padding:24px;color:#F2EDF8;font-family:'Space Grotesk',Inter,sans-serif;">
-        <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#B8A1F5;margin-bottom:4px;">ENDO-TWIN NEXUS · PATIENT WORKSTATION</div>
-        <h2 style="font-size:20px;font-weight:800;margin:0 0 6px 0;">Patient Sign In</h2>
-        <p style="font-size:12px;color:#A49BB8;margin:0 0 16px 0;">Sign in to your Cloud Sync account (same as Android Mobile App) or continue offline with your local profile. Zero placeholder data.</p>
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#B8A1F5;margin-bottom:4px;">ENDO-TWIN NEXUS · SECURE ${wantedRole.toUpperCase()} WORKSTATION</div>
+        <h2 style="font-size:20px;font-weight:800;margin:0 0 6px 0;">Sign In</h2>
+        <p style="font-size:12px;color:#A49BB8;margin:0 0 16px 0;">Verified on this device. Passwords are kept only as salted scrypt hashes and the session cookie is HttpOnly — page scripts never see it.</p>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <input id="pl-url" value="https://endo-twin-nexus-v10.onrender.com" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Cloud Sync Server URL"/>
-          <input id="pl-user" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Username / Your Full Name"/>
-          <input id="pl-pass" type="password" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Password (for Cloud Sync)"/>
+          <input id="pl-user" autocomplete="username" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Username"/>
+          <input id="pl-pass" type="password" autocomplete="current-password" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Password"/>
+          <input id="pl-invite" autocomplete="off" style="background:#151220;border:1px solid #30283F;border-radius:8px;padding:10px;color:#F2EDF8;font-size:12px;" placeholder="Invite code (needed to create extra accounts)"/>
           <div style="display:flex;gap:8px;margin-top:4px;">
-            <button id="pl-cloud-in" type="button" style="flex:1;background:#B8A1F5;color:#0D0B14;border:none;border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Cloud Sign In</button>
-            <button id="pl-cloud-reg" type="button" style="flex:1;background:#1C182B;color:#B8A1F5;border:1px solid rgba(184,161,245,0.35);border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Register Cloud</button>
+            <button id="pl-signin" type="button" style="flex:1;background:#B8A1F5;color:#0D0B14;border:none;border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Sign In</button>
+            <button id="pl-register" type="button" style="flex:1;background:#1C182B;color:#B8A1F5;border:1px solid rgba(184,161,245,0.35);border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Create Account</button>
           </div>
-          <button id="pl-local" type="button" style="background:#1C182B;color:#6DD6A0;border:1px solid rgba(109,214,160,0.35);border-radius:8px;padding:10px;font-weight:700;font-size:12px;cursor:pointer;">Continue Offline (Local Profile)</button>
           <div id="pl-status" style="font-size:11px;color:#F2C078;min-height:16px;"></div>
         </div>
       </div>
     `;
     document.body.appendChild(overlay);
+    document.getElementById("pl-user").focus();
 
-    async function doCloud(isRegister) {
-      const server_url = document.getElementById("pl-url").value.trim();
+    async function submit(mode) {
       const username = document.getElementById("pl-user").value.trim();
       const password = document.getElementById("pl-pass").value;
+      const invite = document.getElementById("pl-invite").value.trim();
       const st = document.getElementById("pl-status");
       if (!username || !password) {
-        st.textContent = "Please enter username and password.";
+        st.textContent = "Username and password are required.";
         return;
       }
-      st.textContent = isRegister ? "Registering cloud account..." : "Signing into Cloud Sync...";
-      try {
-        const res = await fetch("/api/cloud/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ server_url, username, password, register: isRegister, display_name: username }),
-        }).then((r) => r.json());
-        if (res.ok) {
-          const disp = (res.user && res.user.display_name) || username;
-          const pid = (res.user && res.user.patient_id) || username;
-          await fetch("/api/patient/local_login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: disp, patient_id: pid }),
-          });
-          localStorage.setItem("endotwin_patient_logged_in", "1");
-          localStorage.setItem("endotwin_patient_name", disp);
-          localStorage.setItem("endotwin_patient_id", pid);
-          scrubMockupPlaceholders(disp, pid);
-          overlay.remove();
-          fetch("/api/state").then((r) => r.json()).then(applyState).catch(() => {});
-        } else {
-          st.textContent = res.error || "Cloud login failed.";
-        }
-      } catch (e) {
-        st.textContent = `Offline / unreachable: ${e}`;
-      }
-    }
-
-    document.getElementById("pl-cloud-in").onclick = () => doCloud(false);
-    document.getElementById("pl-cloud-reg").onclick = () => doCloud(true);
-    document.getElementById("pl-local").onclick = async () => {
-      const name = document.getElementById("pl-user").value.trim() || "Patient";
-      const pid = "PT-" + name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) + "-01";
-      await fetch("/api/patient/local_login", {
+      st.textContent = mode === "register" ? "Creating encrypted account..." : "Verifying...";
+      const res = await fetch(mode === "register" ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, patient_id: pid }),
-      }).catch(() => {});
-      localStorage.setItem("endotwin_patient_logged_in", "1");
-      localStorage.setItem("endotwin_patient_name", name);
-      localStorage.setItem("endotwin_patient_id", pid);
-      scrubMockupPlaceholders(name, pid);
-      overlay.remove();
-      fetch("/api/state").then((r) => r.json()).then(applyState).catch(() => {});
-    };
+        body: JSON.stringify({ username, password, invite, role: wantedRole, display_name: username }),
+      }).then((r) => r.json()).catch((e) => ({ ok: false, error: String(e) }));
+      if (!res.ok) {
+        st.textContent = res.error || "Sign in failed.";
+        return;
+      }
+      if (res.user && res.user.role === "doctor" && window.location.pathname !== "/doctor") {
+        window.location.href = "/doctor";
+        return;
+      }
+      window.location.reload();
+    }
+
+    document.getElementById("pl-signin").onclick = () => submit("login");
+    document.getElementById("pl-register").onclick = () => submit("register");
+    document.getElementById("pl-pass").onkeydown = (e) => { if (e.key === "Enter") submit("login"); };
+    return null;
   }
 
   function connectWS() {
@@ -300,8 +298,9 @@
           applyState(JSON.parse(evt.data));
         } catch (_) {}
       };
-      ws.onclose = () => {
+      ws.onclose = (evt) => {
         clearTimeout(reconnectTimer);
+        if (evt && evt.code === 4401) return;  // not signed in: the gate owns the next attempt
         reconnectTimer = setTimeout(connectWS, 1500);
       };
       ws.onerror = () => {
@@ -386,9 +385,11 @@
     `;
     settingsTab.appendChild(card);
 
-    document.getElementById("btn-patient-signout").onclick = () => {
-      localStorage.removeItem("endotwin_patient_logged_in");
-      mountPatientLoginGate();
+    document.getElementById("btn-patient-signout").onclick = async () => {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      localStorage.removeItem("endotwin_patient_name");
+      localStorage.removeItem("endotwin_patient_id");
+      window.location.reload();
     };
     document.getElementById("btn-cloud-login").onclick = async () => {
       const server_url = document.getElementById("cloud-server-url").value.trim();
@@ -500,7 +501,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "ble", ble_device }),
       }).then((r) => r.json());
-      applyState(st);
+      applyState(st.state || st);
       if (typeof window.showToast === "function") {
         window.showToast(`Connecting ESP32-S3 via BLE (${ble_device})…`, "bluetooth");
       }
@@ -513,7 +514,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "serial", port }),
       }).then((r) => r.json());
-      applyState(st);
+      applyState(st.state || st);
       if (typeof window.showToast === "function") {
         window.showToast("Connecting ESP32-S3 via USB Serial…", "usb");
       }
@@ -527,7 +528,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "wifi", host, tcp_port }),
       }).then((r) => r.json());
-      applyState(st);
+      applyState(st.state || st);
       if (typeof window.showToast === "function") {
         window.showToast(`Connecting ESP32-S3 Wi-Fi ${host}:${tcp_port}…`, "wifi");
       }
@@ -539,18 +540,258 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "disconnect" }),
       }).then((r) => r.json());
-      applyState(st);
+      applyState(st.state || st);
       bleStatus.textContent = "Disconnected.";
     };
   }
 
-  scrubMockupPlaceholders(
-    localStorage.getItem("endotwin_patient_name") || "Patient",
-    localStorage.getItem("endotwin_patient_id") || "LOCAL"
-  );
+  // ---- Live AI Engines tab (real /api/ai/* data, no mock numbers) ----
+  const AI_TAB_ID = "tab-ai-engines";
+  let aiBusy = false;
+
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function aiCard(title, subtitle, body, badge) {
+    return `
+      <div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/60 space-y-space-md">
+        <div class="flex items-start justify-between gap-space-md">
+          <div>
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">${title}</h3>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">${subtitle}</p>
+          </div>
+          ${badge ? `<span class="px-space-sm py-1 rounded bg-surface-container-high text-on-surface-variant font-label-status text-label-status uppercase whitespace-nowrap">${badge}</span>` : ""}
+        </div>
+        ${body}
+      </div>`;
+  }
+
+  function aiFieldsForm(features) {
+    const fields = (features.fields || []).map((f) => {
+      const v = features.values ? features.values[f.key] : null;
+      if (f.type === "bool") {
+        return `<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low border border-surface-container text-xs text-on-surface">
+          <input type="checkbox" data-ai-key="${esc(f.key)}" data-ai-type="bool" ${v ? "checked" : ""} class="accent-[#B8A1F5]"/>
+          <span class="truncate">${esc(f.label)}</span></label>`;
+      }
+      return `<label class="flex flex-col gap-1 p-2 rounded-lg bg-surface-container-low border border-surface-container">
+        <span class="text-[10px] uppercase tracking-wide text-on-surface-variant">${esc(f.label)} <span class="text-primary">${esc(f.unit || "")}</span></span>
+        <input type="number" data-ai-key="${esc(f.key)}" data-ai-type="num" min="${f.min}" max="${f.max}" step="${f.step}"
+          value="${v === null || v === undefined ? "" : esc(v)}"
+          class="bg-surface-container border border-outline-variant/40 rounded-lg px-2 py-1 text-xs text-on-surface w-full"/>
+      </label>`;
+    }).join("");
+    return `
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 max-h-80 overflow-y-auto pr-1">${fields}</div>
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button id="btn-ai-save" type="button" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container font-bold text-xs">Save &amp; Re-assess</button>
+        <button id="btn-ai-recalc" type="button" class="px-3 py-2 rounded-lg bg-surface-container-high text-primary border border-primary/30 font-bold text-xs">Re-run Engine</button>
+        <span id="ai-save-status" class="font-label-mono text-[11px] text-on-surface-variant"></span>
+      </div>`;
+  }
+
+  function aiAssessmentCard(a) {
+    if (!a || !a.status) {
+      return aiCard("Branch assessment", "Run the engine to compute a result.", `<p class="text-xs text-on-surface-variant">No assessment yet.</p>`, "IDLE");
+    }
+    if (a.status === "error") {
+      return aiCard("Branch assessment", "The engine refused to compute.", `<p class="text-xs text-error">${esc(a.error)}</p>`, "ERROR");
+    }
+    const prob = a.probability_pct === null || a.probability_pct === undefined
+      ? "--" : `${Number(a.probability_pct).toFixed(1)}%`;
+    const metrics = (a.metrics || []).filter((m) => m.label !== "Screening probability").map((m) => `
+      <div class="p-2 rounded-lg bg-surface-container-low border border-surface-container">
+        <div class="text-[10px] uppercase tracking-wide text-on-surface-variant">${esc(m.label)}</div>
+        <div class="text-sm font-bold text-on-surface">${esc(m.value)} <span class="text-[10px] text-on-surface-variant">${esc(m.unit || "")}</span></div>
+      </div>`).join("");
+    const missing = (a.missing_inputs || []).length;
+    const verdict = a.conformal_verdict || "";
+    const verdictTone = verdict.indexOf("ABSTAIN") >= 0 ? "text-[#F2C078]" : "text-secondary";
+    return aiCard(
+      "Live branch assessment",
+      `${esc(a.engine_version || "")} · basis: ${esc(a.basis || "")} · ${a.inputs_entered}/${a.inputs_total} inputs entered`,
+      `<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+         <div class="p-3 rounded-lg bg-surface-container-low border border-primary/30">
+           <div class="text-[10px] uppercase tracking-wide text-on-surface-variant">Screening probability</div>
+           <div class="text-2xl font-bold text-primary">${prob}</div>
+           <div class="text-[10px] text-on-surface-variant">${esc(a.basis || "")}</div>
+         </div>
+         <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant/40">
+           <div class="text-[10px] uppercase tracking-wide text-on-surface-variant">Risk tier</div>
+           <div class="text-sm font-bold text-on-surface">${esc(a.risk_tier || "--")}</div>
+         </div>
+         <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant/40">
+           <div class="text-[10px] uppercase tracking-wide text-on-surface-variant">Conformal verdict</div>
+           <div class="text-xs font-bold ${verdictTone}">${esc(verdict || "--")}</div>
+         </div>
+       </div>
+       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${metrics}</div>
+       ${a.recommendation ? `<div class="p-3 rounded-lg bg-surface-container-low border border-surface-container text-xs text-on-surface">${esc(a.recommendation)}</div>` : ""}
+       <div class="text-[10px] text-on-surface-variant font-label-mono">${missing} field(s) still empty — nothing is imputed. Computed in ${esc(a.computed_ms)} ms. ${esc(a.disclaimer || "")}</div>`,
+      a.status === "ok" ? "LIVE" : String(a.status).toUpperCase()
+    );
+  }
+
+  function aiResearchCards(r) {
+    if (!r) return "";
+    const ode = r.ode || {};
+    const spark = ode.lh && ode.lh.length > 3
+      ? `<svg viewBox="0 0 600 90" preserveAspectRatio="none" class="w-full h-20"><path d="${buildSvgWavePath(ode.lh, 600, 90, 45)}" fill="none" stroke="#B8A1F5" stroke-width="2"/></svg>`
+      : `<p class="text-xs text-on-surface-variant">No trajectory (${esc(ode.status || "unavailable")}).</p>`;
+    const odeCard = aiCard("Mechanistic HPO-axis ODE", "7-state continuous RK4 model driven by your entered parameters.", `${spark}
+      <div class="flex flex-wrap gap-3 text-[11px] font-label-mono text-on-surface-variant">
+        <span>LH: ${esc(ode.lh && ode.lh.length ? ode.lh[ode.lh.length - 1] : "--")} mIU/mL</span>
+        <span>FSH: ${esc(ode.fsh && ode.fsh.length ? ode.fsh[ode.fsh.length - 1] : "--")} mIU/mL</span>
+        <span>E2: ${esc(ode.estradiol && ode.estradiol.length ? ode.estradiol[ode.estradiol.length - 1] : "--")} pg/mL</span>
+        <span>${esc(ode.days ? ode.days.length : 0)} points</span>
+      </div><p class="text-[10px] text-on-surface-variant">${esc(ode.note || "")}</p>`, esc(ode.status || "unavailable"));
+
+    const voi = r.voi || {};
+    const rows = (voi.headline || []).map((h) => `
+      <div class="flex justify-between gap-3 text-xs"><span class="text-on-surface-variant">${esc(h.label)}</span><span class="text-on-surface font-bold">${esc(h.value)}</span></div>`).join("");
+    const voiCard = aiCard("Cost-aware triage (C-VoI)", "Leakage-free 5×5 CV artifact from the saved benchmark.", rows || `<p class="text-xs text-on-surface-variant">Artifact unavailable.</p>`, esc(voi.status || "unavailable"));
+
+    const heal = r.healing || {};
+    const healTone = heal.direction === "improving" ? "text-secondary" : (heal.direction === "worsening" ? "text-error" : "text-on-surface");
+    const healCard = aiCard("Symptom-log healing trend", "Linear trend over your own logged pain scores.", `
+      <div class="text-sm font-bold ${healTone}">${esc(heal.status === "ok" ? heal.direction : "need more logs")}</div>
+      <div class="text-[11px] font-label-mono text-on-surface-variant">logs: ${esc(heal.logs || 0)} · slope: ${esc(heal.pain_slope_per_log === undefined ? "--" : heal.pain_slope_per_log)} / log</div>
+      <p class="text-[10px] text-on-surface-variant">${esc(heal.note || "")}</p>`, esc(heal.status || ""));
+
+    const wel = r.welford || {};
+    const welRows = Object.keys(wel).map((k) => `
+      <div class="flex justify-between gap-3 text-xs"><span class="text-on-surface-variant">${esc(k)}</span><span class="text-on-surface font-bold">${esc(wel[k].mean)} ± ${esc(wel[k].std)}</span></div>`).join("");
+    const welCard = aiCard("Personal baseline (Welford)", "Online mean ± SD of your own live telemetry.", welRows
+      ? `<div class="space-y-1">${welRows}</div>`
+      : `<p class="text-xs text-on-surface-variant">No baseline yet — stream real data to build it.</p>`, `${Object.keys(wel).length} metrics`);
+
+    return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-lg">${odeCard}${voiCard}${healCard}${welCard}</div>`;
+  }
+
+  function renderAiHealthRisk(assessment) {
+    const tab = document.getElementById("tab-ai-health-risk");
+    if (!tab || !assessment || !assessment.metrics) return;
+    const grid = tab.querySelector("div.grid");
+    if (!grid) return;
+    const rows = assessment.metrics.filter((m) => m.label !== "Screening probability").map((m) => `
+      <div class="flex justify-between gap-3 text-xs p-2 rounded-lg bg-surface-container-low border border-surface-container">
+        <span class="text-on-surface-variant">${esc(m.label)}</span>
+        <span class="text-on-surface font-bold">${esc(m.value)} <span class="text-[10px] text-on-surface-variant">${esc(m.unit || "")}</span></span>
+      </div>`).join("");
+    grid.innerHTML = `
+      <div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/60 space-y-space-md">
+        <h3 class="font-headline-sm text-headline-sm text-on-surface">Live Engine Output (${esc(assessment.branch || "")})</h3>
+        <div class="p-space-sm rounded-lg bg-surface-container-low border border-primary/30">
+          <div class="text-[10px] uppercase tracking-wide text-on-surface-variant">Screening probability</div>
+          <div class="text-2xl font-bold text-primary">${assessment.probability_pct === null || assessment.probability_pct === undefined ? "--" : Number(assessment.probability_pct).toFixed(1) + "%"}</div>
+          <div class="text-[11px] text-on-surface-variant">${esc(assessment.risk_tier || "")} · ${esc(assessment.conformal_verdict || "")}</div>
+        </div>
+        <div class="space-y-1 font-label-mono text-xs">${rows || '<p class="text-on-surface-variant">No metrics yet.</p>'}</div>
+      </div>
+      <div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/60 space-y-space-md">
+        <h3 class="font-headline-sm text-headline-sm text-on-surface">What the engine actually used</h3>
+        <div class="text-xs text-on-surface-variant">Basis: <strong class="text-on-surface">${esc(assessment.basis || "")}</strong> · ${assessment.inputs_entered}/${assessment.inputs_total} inputs entered · ${esc(assessment.computed_ms)} ms</div>
+        <div class="text-xs text-on-surface-variant">Still empty (never imputed): ${(assessment.missing_inputs || []).length ? (assessment.missing_inputs || []).map(esc).join(", ") : "none"}</div>
+        ${assessment.recommendation ? `<div class="p-space-sm rounded bg-surface-container-low text-xs text-on-surface">${esc(assessment.recommendation)}</div>` : ""}
+        <div class="text-[10px] text-on-surface-variant font-label-mono">${esc(assessment.disclaimer || "")}</div>
+      </div>`;
+    const badge = tab.querySelector(".bg-secondary-container\\/20");
+    if (badge) badge.textContent = "LIVE ENGINE DATA";
+  }
+
+  async function refreshAiEngines() {
+    const root = document.getElementById("ai-engines-root");
+    if (!root || aiBusy) return;
+    aiBusy = true;
+    const badge = document.getElementById("ai-engines-status");
+    if (badge) badge.textContent = "COMPUTING…";
+    try {
+      const [features, assessment, research] = await Promise.all([
+        fetch("/api/ai/features").then((r) => r.json()),
+        fetch("/api/ai/assessment").then((r) => r.json()),
+        fetch("/api/ai/research").then((r) => r.json()),
+      ]);
+      root.innerHTML =
+        aiCard("Clinical inputs", "Only fields the engine actually reads. Empty stays empty — never imputed.", aiFieldsForm(features), features.branch || "") +
+        aiAssessmentCard(assessment) +
+        aiResearchCards(research);
+      if (badge) badge.textContent = (assessment && assessment.status === "ok") ? "LIVE" : "IDLE";
+      renderAiHealthRisk(assessment);
+      const saveBtn = document.getElementById("btn-ai-save");
+      const recalcBtn = document.getElementById("btn-ai-recalc");
+      if (saveBtn) saveBtn.onclick = saveAiFields;
+      if (recalcBtn) recalcBtn.onclick = refreshAiEngines;
+    } catch (err) {
+      if (badge) badge.textContent = "ERROR";
+      root.innerHTML = aiCard("AI engines", "Backend unreachable.", `<p class="text-xs text-error">${esc(err)}</p>`, "ERROR");
+    } finally {
+      aiBusy = false;
+    }
+  }
+
+  async function saveAiFields() {
+    const root = document.getElementById("ai-engines-root");
+    const status = document.getElementById("ai-save-status");
+    if (!root) return;
+    const fields = {};
+    root.querySelectorAll("[data-ai-key]").forEach((el) => {
+      const key = el.getAttribute("data-ai-key");
+      if (el.getAttribute("data-ai-type") === "bool") fields[key] = el.checked;
+      else fields[key] = el.value === "" ? null : el.value;
+    });
+    if (status) status.textContent = "Saving…";
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields, recalculate: true }),
+      }).then((r) => r.json());
+      if (typeof window.showToast === "function") {
+        window.showToast(res.ok ? `Saved ${res.saved.length} · cleared ${(res.cleared || []).length} field(s), engine re-ran` : (res.error || "Save failed"), res.ok ? "save" : "warning", !res.ok);
+      }
+      await refreshAiEngines();
+    } catch (err) {
+      if (status) status.textContent = `Save error: ${err}`;
+    }
+  }
+
+  function mountAiEnginesPanel() {
+    const tab = document.getElementById(AI_TAB_ID);
+    if (!tab || !document.getElementById("ai-engines-root")) return;
+    if (typeof window.switchTab === "function" && !window.__aiTabWrapped) {
+      const original = window.switchTab;
+      window.__aiTabWrapped = true;
+      window.switchTab = function (name) {
+        const out = original.apply(this, arguments);
+        if (name === "ai-engines" || name === "ai-health-risk") refreshAiEngines();
+        return out;
+      };
+    }
+    // Deep link support: /?tab=ai-engines opens that panel (used by launcher shortcuts/tests)
+    const wanted = new URLSearchParams(window.location.search).get("tab")
+      || (window.location.hash || "").replace("#", "");
+    if (wanted && document.getElementById("tab-" + wanted) && typeof window.switchTab === "function") {
+      window.switchTab(wanted);
+      return;
+    }
+    refreshAiEngines();
+  }
+
   mountWearableConnectPanel();
   mountCloudSyncPanel();
-  mountPatientLoginGate();
-  fetch("/api/state").then((r) => r.json()).then(applyState).catch(() => {});
-  connectWS();
+  mountAiEnginesPanel();
+  mountPatientLoginGate().then((session) => {
+    const name = (session && session.display_name) || "Patient";
+    const pid = (session && session.patient_id) || "LOCAL";
+    localStorage.setItem("endotwin_patient_name", name);
+    localStorage.setItem("endotwin_patient_id", pid);
+    scrubMockupPlaceholders(name, pid);
+    fetch("/api/state").then((r) => (r.ok ? r.json() : null)).then((s) => s && applyState(s)).catch(() => {});
+    if (session) connectWS();
+  });
 })();

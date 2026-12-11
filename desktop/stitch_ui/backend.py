@@ -16,6 +16,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import socket
 import tempfile
 import threading
@@ -25,12 +26,24 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, Response
+import os
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from desktop.stitch_ui.security import (
+    ABSOLUTE_TIMEOUT,
+    COOKIE_NAME,
+    AuthError,
+    AuthStore,
+    SessionManager,
+    is_loopback,
+)
+
 from core.interoperability.fhir_exporter import FHIRExporter
+from desktop.stitch_ui.ai_engines import FIELD_SCHEMA, coerce_fields, run_assessment
 from desktop.workstation_runtime import ModeConfig, StreamingFeatureProcessor
 from src.disease_branches import (
     BranchSelfLearningTwin,
@@ -112,6 +125,11 @@ class CloudLoginRequest(BaseModel):
     display_name: str = ""
 
 
+class ProfileUpdateRequest(BaseModel):
+    fields: Dict[str, Any] = {}
+    recalculate: bool = True
+
+
 class NexusTelemetryHub:
     """Thread-safe hub connecting real ESP32-S3 hardware, Welford twin, 5 disease branches, and Cloud Sync."""
 
@@ -148,6 +166,7 @@ class NexusTelemetryHub:
 
         # Hardware-honest state (NEVER fabricated when live hardware is disconnected)
         self.connected: bool = False
+        self.connection_port: str = ""
         self.provenance: str = "DEMO_SIMULATION" if self.mode.mode == "demo" else "DISCONNECTED"
         self.connection_detail: str = (
             "DEMO SIMULATION (Synthetic Stream — No Hardware)"
@@ -156,6 +175,12 @@ class NexusTelemetryHub:
         )
         self.latest_sample: Dict[str, Any] = {}
         self.latest_features: Dict[str, Any] = {}
+        self._ai_cache: Dict[str, Any] = {}
+        self._ai_ts: float = 0.0
+        self._ports_cache: List[Dict[str, str]] = []
+        self._ports_ts: float = 0.0
+        self._lan_cache: str = ""
+        self._lan_ts: float = 0.0
         self.sample_count: int = 0
         self.last_packet_ts: float = 0.0
         self.packet_log: Deque[Dict[str, Any]] = deque(maxlen=2500)
@@ -169,6 +194,14 @@ class NexusTelemetryHub:
         self.calibration_duration_s: int = 60
 
         self.start_stream(self.mode)
+
+    @staticmethod
+    def _ble_label(raw_target: str) -> str:
+        """Normalise 'ENDO-TWIN-BLE (AA:BB:CC:DD:EE:FF) [-54 dBm]' → 'BLE:AA:BB:CC:DD:EE:FF'."""
+        match = re.search(r"((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})", raw_target or "")
+        if match:
+            return f"BLE:{match.group(1).upper()}"
+        return f"BLE:{(raw_target or 'ENDO-TWIN-BLE').strip()}"
 
     def _resolve_default_participant(self) -> str:
         try:
@@ -229,6 +262,7 @@ class NexusTelemetryHub:
 
         with self._lock:
             self.connected = False
+            self.connection_port = ""
             self.latest_sample = {}
             self.latest_features = {}
             self.ppg_wave.clear()
@@ -237,6 +271,7 @@ class NexusTelemetryHub:
 
             if mode.mode == "demo":
                 self.provenance = "DEMO_SIMULATION"
+                self.connection_port = "DEMO"
                 self.connection_detail = "DEMO SIMULATION · Synthetic Stream (No Hardware)"
                 self._worker_thread = threading.Thread(target=self._run_demo_loop, daemon=True)
                 self._worker_thread.start()
@@ -247,6 +282,7 @@ class NexusTelemetryHub:
                     if avail:
                         port = avail[0]["device"]
                 if port:
+                    self.connection_port = str(port)
                     self.provenance = "CONNECTING_SERIAL"
                     self.connection_detail = f"Connecting ESP32-S3 on {port} ({mode.baud} baud)..."
                     try:
@@ -261,7 +297,9 @@ class NexusTelemetryHub:
                     self.provenance = "DISCONNECTED"
                     self.connection_detail = "ESP32-S3 Disconnected — No USB Serial Port Detected"
             elif mode.mode == "ble":
-                target = BLEReader.parse_target(getattr(mode, "ble_device", "") or "ENDO-TWIN-BLE")
+                raw_target = getattr(mode, "ble_device", "") or "ENDO-TWIN-BLE"
+                target = BLEReader.parse_target(raw_target)
+                self.connection_port = self._ble_label(raw_target)
                 if not BLEReader.is_available():
                     self.provenance = "DISCONNECTED"
                     self.connection_detail = "BLE unavailable — install bleak (pip install bleak)"
@@ -281,6 +319,7 @@ class NexusTelemetryHub:
                         self.provenance = "DISCONNECTED"
                         self.connection_detail = f"BLE connect failed ({target}): {exc}"
             elif mode.mode == "wifi":
+                self.connection_port = f"{mode.host}:{mode.tcp_port}"
                 self.provenance = "CONNECTING_WIFI"
                 self.connection_detail = f"Connecting ESP32-S3 Wi-Fi TCP {mode.host}:{mode.tcp_port}..."
                 try:
@@ -529,6 +568,150 @@ class NexusTelemetryHub:
             pass
         return out
 
+    def _profile_fingerprint(self) -> str:
+        keys = [f["key"] for f in FIELD_SCHEMA.get(self.active_branch, [])]
+        return self.active_branch + "|" + json.dumps({k: self.profile.get(k) for k in keys}, sort_keys=True, default=str)
+
+    def get_ai_assessment(self, force: bool = False) -> Dict[str, Any]:
+        """Run the real disease-branch engine on the stored profile + live telemetry (cached ~5 min)."""
+        with self._lock:
+            fingerprint = self._profile_fingerprint()
+            if (
+                not force
+                and self._ai_cache
+                and self._ai_cache.get("_fingerprint") == fingerprint
+                and (time.time() - self._ai_ts) < 300
+            ):
+                return {k: v for k, v in self._ai_cache.items() if not k.startswith("_")}
+            profile = dict(self.profile)
+            telemetry = dict(self.latest_sample)
+            branch = self.active_branch
+            history = [dict(self.latest_features)] if self.latest_features else None
+
+        try:
+            payload = run_assessment(branch, profile, telemetry, history)
+        except Exception as exc:  # honest failure instead of fake numbers
+            payload = {
+                "status": "error",
+                "branch": branch,
+                "error": str(exc),
+                "metrics": [],
+                "missing_inputs": [f["key"] for f in FIELD_SCHEMA.get(branch, [])],
+                "inputs_entered": 0,
+                "inputs_total": len(FIELD_SCHEMA.get(branch, [])),
+                "disclaimer": "ENDO-TWIN NEXUS · research prototype, not a medical device",
+            }
+        with self._lock:
+            self._ai_cache = {**payload, "_fingerprint": fingerprint}
+            self._ai_ts = time.time()
+        return payload
+
+    def update_profile(self, fields: Dict[str, Any], recalculate: bool = True) -> Dict[str, Any]:
+        """Validate, clamp and persist only the clinical fields the engines actually read.
+
+        Sending ``null``/``""`` for a schema key removes it, so a cleared lab is really cleared
+        instead of silently keeping the old value.
+        """
+        schema_keys = {f["key"] for f in FIELD_SCHEMA.get(self.active_branch, [])}
+        cleared = [k for k, v in (fields or {}).items() if k in schema_keys and (v is None or v == "")]
+        clean = coerce_fields(self.active_branch, fields or {})
+        if not clean and not cleared:
+            return {"ok": False, "error": "No recognised clinical fields in payload."}
+        with self._lock:
+            for key in cleared:
+                self.profile.pop(key, None)
+            self.profile.update(clean)
+            GLOBAL_BRANCH_STORE.save_profile(self.active_branch, self.participant_id, self.profile)
+            self._ai_cache = {}
+        out: Dict[str, Any] = {"ok": True, "saved": sorted(clean), "cleared": sorted(cleared)}
+        if recalculate:
+            out["assessment"] = self.get_ai_assessment(force=True)
+        return out
+
+    def get_research(self) -> Dict[str, Any]:
+        """Mechanistic ODE trajectory, C-VoI triage artifact and symptom-log healing trend."""
+        out: Dict[str, Any] = {
+            "branch": self.active_branch,
+            "welford": self.get_welford_summary(),
+            "disclaimer": "ENDO-TWIN NEXUS · research prototype, not a medical device",
+        }
+
+        try:
+            from src.disease_modules.hormonal_neural_ode import MechanisticHPOAxisODESimulator
+
+            sim = MechanisticHPOAxisODESimulator().simulate_cycle(dict(self.profile))
+            days = list(getattr(sim, "days", []) or [])
+            step = max(1, len(days) // 30) if days else 1
+            pick = lambda series: [round(float(v), 2) for v in (list(series or [])[::step][:30])]
+            out["ode"] = {
+                "status": "ok" if days else "unavailable",
+                "days": [round(float(d), 1) for d in days[::step][:30]],
+                "lh": pick(getattr(sim, "lh_concentration", [])),
+                "fsh": pick(getattr(sim, "fsh_concentration", [])),
+                "estradiol": pick(getattr(sim, "estradiol_concentration", [])),
+                "note": "Educational mechanistic HPO-axis model — not a prediction or diagnosis.",
+            }
+        except Exception as exc:
+            out["ode"] = {"status": "error", "error": str(exc)}
+
+        try:
+            artifact = Path(__file__).resolve().parents[2] / "models" / "trained" / "conformal_voi_triage.json"
+            headline = []
+            if artifact.exists():
+                data = json.loads(artifact.read_text())
+                if isinstance(data, dict):
+                    for key, value in data.items():
+                        if len(headline) >= 6:
+                            break
+                        if isinstance(value, (int, float, str)) and not isinstance(value, bool):
+                            headline.append({"label": key.replace("_", " "), "value": value})
+            out["voi"] = {
+                "status": "ok" if headline else "unavailable",
+                "source": "models/trained/conformal_voi_triage.json",
+                "headline": headline,
+            }
+        except Exception as exc:
+            out["voi"] = {"status": "error", "error": str(exc)}
+
+        logs = [row for row in (self.profile.get("symptom_logs") or []) if row.get("pain_score") is not None]
+        if len(logs) >= 3:
+            ys = [float(row["pain_score"]) for row in logs]
+            xs = list(range(len(ys)))
+            mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+            denom = sum((x - mx) ** 2 for x in xs) or 1.0
+            slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / denom
+            direction = "improving" if slope < -0.25 else ("worsening" if slope > 0.25 else "stable")
+            out["healing"] = {
+                "status": "ok",
+                "logs": len(ys),
+                "pain_slope_per_log": round(slope, 2),
+                "direction": direction,
+                "note": "Linear trend over your own symptom log — descriptive, not a prognosis.",
+            }
+        else:
+            out["healing"] = {
+                "status": "insufficient_data",
+                "logs": len(logs),
+                "needed": 3,
+                "note": "Log pain scores on at least 3 days to compute a trend.",
+            }
+        return out
+
+    def _cached_ports(self) -> List[Dict[str, str]]:
+        """Serial enumeration is a syscall walk — cache it instead of running it on every WS push."""
+        now = time.time()
+        if now - self._ports_ts > 5.0:
+            self._ports_cache = scan_serial_ports()
+            self._ports_ts = now
+        return self._ports_cache
+
+    def _cached_lan_url(self) -> str:
+        now = time.time()
+        if now - self._lan_ts > 30.0:
+            self._lan_cache = f"http://{get_lan_ip()}:8765"
+            self._lan_ts = now
+        return self._lan_cache
+
     def get_state_snapshot(self) -> Dict[str, Any]:
         with self._lock:
             meta = get_branch_meta(self.active_branch)
@@ -554,10 +737,11 @@ class NexusTelemetryHub:
                 "hardware": {
                     "connected": self.connected,
                     "mode": self.mode.mode,
+                    "port": self.connection_port,
                     "provenance": self.provenance,
                     "detail": self.connection_detail,
                     "sample_count": self.sample_count,
-                    "ports": scan_serial_ports(),
+                    "ports": self._cached_ports(),
                 },
                 "calibration": {
                     "active": self.calibrating,
@@ -571,6 +755,7 @@ class NexusTelemetryHub:
                     "imu": list(self.imu_wave)[-80:],
                 },
                 "welford": self.get_welford_summary(),
+                "ai": {k: v for k, v in (self._ai_cache or {}).items() if not k.startswith("_")},
                 "cloud": {
                     "server_url": self.cloud_url,
                     "connected": self.cloud_connected,
@@ -579,7 +764,7 @@ class NexusTelemetryHub:
                     "mobile_events_count": len(self.cloud_mobile_events),
                     "error": self.cloud_error,
                 },
-                "lan_url": f"http://{get_lan_ip()}:8765",
+                "lan_url": self._cached_lan_url(),
             }
 
     def cloud_login(self, req: CloudLoginRequest) -> Dict[str, Any]:
@@ -719,11 +904,146 @@ class NexusTelemetryHub:
         return data, sha
 
 
-def create_app(initial_mode: Optional[ModeConfig] = None, participant_id: Optional[str] = None) -> FastAPI:
+def create_app(
+    initial_mode: Optional[ModeConfig] = None,
+    participant_id: Optional[str] = None,
+    require_auth: Optional[bool] = None,
+    auth_dir: Optional[Path] = None,
+    invite_code: Optional[str] = None,
+) -> FastAPI:
     """Create the FastAPI application serving the exact offline Stitch UI + live hardware + Cloud Sync bridge."""
     app = FastAPI(title="ENDO-TWIN NEXUS — Bio-Telemetry Workstation")
     hub = NexusTelemetryHub(initial_mode=initial_mode, participant_id=participant_id)
     app.state.hub = hub
+
+    env_auth = os.environ.get("ENDO_TWIN_AUTH", "on").strip().lower()
+    if require_auth is None:
+        require_auth = env_auth not in ("0", "off", "false", "no")
+    auth = AuthStore(data_dir=auth_dir, invite_code=invite_code) if require_auth else None
+    sessions = SessionManager()
+    app.state.auth = auth
+    app.state.sessions = sessions
+    public_api = {"/api/auth/login", "/api/auth/register", "/api/auth/me"}
+
+    def _secure(request: Request) -> bool:
+        return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+
+    def _start_session(account, request: Request) -> JSONResponse:
+        """Bind the workstation to one identity and hand back an HttpOnly cookie."""
+        sessions.revoke_all()
+        token = sessions.create(account)
+        if account.role == "patient":
+            with hub._lock:
+                hub.participant_id = account.patient_id
+                hub.profile = hub._load_isolated_profile()
+                hub.patient_name = resolve_patient_name(hub.participant_id, hub.profile) or account.display_name
+                hub.branch_twin = BranchSelfLearningTwin(hub.active_branch, hub.participant_id)
+                hub.welford = PersonalAdaptiveModel(participant_id=hub.participant_id)
+        response = JSONResponse({"ok": True, "user": account.public(), "state": hub.get_state_snapshot()})
+        response.set_cookie(
+            COOKIE_NAME,
+            token,
+            max_age=ABSOLUTE_TIMEOUT,
+            httponly=True,
+            samesite="strict",
+            secure=_secure(request),
+            path="/",
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    if require_auth:
+
+        @app.middleware("http")
+        async def security_gate(request: Request, call_next):
+            path = request.url.path
+            session = sessions.get(request.cookies.get(COOKIE_NAME))
+            request.state.session = session
+            if path == "/doctor" and (session is None or session.role != "doctor"):
+                return RedirectResponse(url="/?login=1&role=doctor", status_code=303)
+            if path.startswith("/api/") and path not in public_api:
+                if session is None:
+                    return JSONResponse({"ok": False, "error": "Authentication required."}, status_code=401)
+                if path.startswith("/api/doctor") and session.role != "doctor":
+                    return JSONResponse({"ok": False, "error": "Doctor role required."}, status_code=403)
+            response = await call_next(request)
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
+            if path.startswith("/api/"):
+                response.headers.setdefault("Cache-Control", "no-store")
+            return response
+
+    @app.post("/api/auth/register")
+    async def api_auth_register(payload: Dict[str, Any], request: Request):
+        if auth is None:
+            return JSONResponse({"ok": False, "error": "Authentication is disabled on this workstation."}, status_code=503)
+        try:
+            account = auth.register(
+                username=str(payload.get("username") or ""),
+                password=str(payload.get("password") or ""),
+                role=str(payload.get("role") or "patient"),
+                display_name=str(payload.get("display_name") or ""),
+                invite=str(payload.get("invite") or ""),
+                patient_id=str(payload.get("patient_id") or ""),
+                require_invite=auth.count() > 0 or not is_loopback(request.client.host if request.client else ""),
+            )
+        except AuthError as exc:
+            status = 409 if "already" in str(exc).lower() else 400
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=status)
+        return _start_session(account, request)
+
+    @app.post("/api/auth/login")
+    async def api_auth_login(payload: Dict[str, Any], request: Request):
+        if auth is None:
+            return JSONResponse({"ok": False, "error": "Authentication is disabled on this workstation."}, status_code=503)
+        try:
+            account = auth.verify(str(payload.get("username") or ""), str(payload.get("password") or ""))
+        except AuthError as exc:
+            message = str(exc)
+            return JSONResponse({"ok": False, "error": message}, status_code=429 if "Too many" in message else 401)
+        return _start_session(account, request)
+
+    @app.post("/api/auth/logout")
+    async def api_auth_logout(request: Request):
+        sessions.revoke(request.cookies.get(COOKIE_NAME))
+        response = JSONResponse({"ok": True})
+        response.delete_cookie(COOKIE_NAME, path="/")
+        return response
+
+    @app.get("/api/auth/me")
+    async def api_auth_me(request: Request):
+        session = getattr(request.state, "session", None) or sessions.get(request.cookies.get(COOKIE_NAME))
+        if session is None:
+            return JSONResponse({"authenticated": False, "user": None})
+        return JSONResponse(
+            {
+                "authenticated": True,
+                "user": {
+                    "username": session.username,
+                    "role": session.role,
+                    "patient_id": session.patient_id,
+                    "display_name": session.display_name,
+                },
+            }
+        )
+
+    @app.post("/api/auth/password")
+    async def api_auth_password(payload: Dict[str, Any], request: Request):
+        session = getattr(request.state, "session", None)
+        if auth is None or session is None:
+            return JSONResponse({"ok": False, "error": "Authentication required."}, status_code=401)
+        try:
+            auth.set_password(
+                session.username,
+                str(payload.get("current_password") or ""),
+                str(payload.get("new_password") or ""),
+            )
+        except AuthError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        sessions.revoke_all()
+        response = JSONResponse({"ok": True, "message": "Password changed. Sign in again."})
+        response.delete_cookie(COOKIE_NAME, path="/")
+        return response
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -767,18 +1087,11 @@ def create_app(initial_mode: Optional[ModeConfig] = None, participant_id: Option
 
     @app.post("/api/patient/local_login")
     async def api_patient_local_login(payload: Dict[str, Any]):
-        name = str(payload.get("name") or "").strip()
-        pid = str(payload.get("patient_id") or "").strip()
-        with hub._lock:
-            if pid:
-                hub.participant_id = pid
-            hub.profile = hub._load_isolated_profile()
-            if name:
-                hub.profile["name"] = name
-                hub.profile["full_name"] = name
-                hub.patient_name = name
-                GLOBAL_BRANCH_STORE.save_profile(hub.active_branch, hub.participant_id, hub.profile)
-        return JSONResponse({"ok": True, "state": hub.get_state_snapshot()})
+        # Retired: identity used to be whatever the browser claimed. Use /api/auth/login.
+        return JSONResponse(
+            {"ok": False, "error": "Local login is retired. Use /api/auth/login with your account."},
+            status_code=410,
+        )
 
     @app.get("/self-learning")
     async def serve_self_learning_profiles():
@@ -1039,13 +1352,42 @@ def create_app(initial_mode: Optional[ModeConfig] = None, participant_id: Option
     async def api_state():
         return JSONResponse(hub.get_state_snapshot())
 
+    @app.get("/api/ai/features")
+    async def api_ai_features():
+        branch = hub.active_branch
+        return JSONResponse(
+            {
+                "branch": branch,
+                "fields": FIELD_SCHEMA.get(branch, []),
+                "values": {f["key"]: hub.profile.get(f["key"]) for f in FIELD_SCHEMA.get(branch, [])},
+            }
+        )
+
+    @app.get("/api/ai/assessment")
+    async def api_ai_assessment(force: int = 0):
+        return JSONResponse(await asyncio.to_thread(hub.get_ai_assessment, bool(force)))
+
+    @app.post("/api/profile")
+    async def api_profile(req: ProfileUpdateRequest):
+        return JSONResponse(await asyncio.to_thread(hub.update_profile, req.fields, req.recalculate))
+
+    @app.get("/api/ai/research")
+    async def api_ai_research():
+        return JSONResponse(await asyncio.to_thread(hub.get_research))
+
     @app.post("/api/branch")
     async def api_branch(req: BranchSwitchRequest):
         return JSONResponse(hub.switch_branch(req.branch))
 
     @app.get("/api/wearable/ports")
     async def api_ports():
-        return JSONResponse({"ports": scan_serial_ports(), "ble_available": BLEReader.is_available()})
+        return JSONResponse(
+            {
+                "ports": hub._cached_ports(),
+                "ble_available": BLEReader.is_available(),
+                "ble_default": "ENDO-TWIN-BLE",
+            }
+        )
 
     @app.get("/api/wearable/ble/scan")
     async def api_ble_scan(timeout: float = 4.0):
@@ -1069,7 +1411,9 @@ def create_app(initial_mode: Optional[ModeConfig] = None, participant_id: Option
                 ble_device=req.ble_device,
             )
         )
-        return JSONResponse(hub.get_state_snapshot())
+        state = hub.get_state_snapshot()
+        ok = req.mode == "disconnect" or state["hardware"]["provenance"] != "DISCONNECTED"
+        return JSONResponse({"ok": ok, "mode": req.mode, "state": state})
 
     @app.post("/api/calibrate/start")
     async def api_calibrate():
@@ -1130,6 +1474,10 @@ def create_app(initial_mode: Optional[ModeConfig] = None, participant_id: Option
 
     @app.websocket("/ws/telemetry")
     async def ws_telemetry(ws: WebSocket):
+        if require_auth and sessions.get(ws.cookies.get(COOKIE_NAME)) is None:
+            await ws.accept()
+            await ws.close(code=4401)  # the browser needs the frame to stop reconnecting
+            return
         await ws.accept()
         try:
             while True:

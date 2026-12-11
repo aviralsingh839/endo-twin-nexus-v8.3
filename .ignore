@@ -4,7 +4,7 @@
 android/
 data/
 docs/
-notebooklm_all_docs/
+legacy/notebooklm_exports/
 chrono_pcos_project V8/
 exports/
 catboost_info/
@@ -18,3 +18,5 @@ showcase_backup/
 # (544k and 113k tokens). They stay tracked and on disk, just not searchable.
 ENDO_TWIN_NEXUS_V10_Presentation.html
 desktop/stitch_ui/static/tailwind.js
+
+data/auth/

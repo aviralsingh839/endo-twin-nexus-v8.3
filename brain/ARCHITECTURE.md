@@ -64,7 +64,8 @@
 | `src/ui/` & `apps/main/` | Earlier V8.3 PySide6 UI (`MainWindow`, `EndoTwinMainApp`) — superseded by `desktop/` for V9+ |
 | `demo/` | Science-fair 16/17-step demo runners (`demo_flow.py`, `full_showcase.py`) |
 | `chrono_pcos_project V8/` | Archived V8 snapshot (**do not edit/scan**) |
-| `docs/`, `notebooklm_all_docs/`, `exports/`, `data/` | Documentation, datasets, exported reports (**do not scan**) |
+| `docs/`, `exports/`, `data/` | Documentation, datasets, exported reports (**do not scan**) |
+| `legacy/` | Migration boundary: `legacy/README.md` = active-vs-frozen manifest, `legacy/notebooklm_exports/` = archived doc exports |
 
 ---
 

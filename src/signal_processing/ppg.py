@@ -36,6 +36,17 @@ class PPGProcessor:
         self._last_hr_ts: float | None = None
         self._glitch_count: int = 0
 
+    def reset(self) -> None:
+        """Finger removed: drop the window so a stale pulse is never reported."""
+        self.times.clear()
+        self.ir_raw.clear()
+        self.red_raw.clear()
+        self.ir_filt.clear()
+        self.last_ibi_s = []
+        self.last_peaks = []
+        self._last_hr = None
+        self._last_hr_ts = None
+
     def add_sample(self, timestamp_s: float, ir: int, red: int) -> None:
         if not self.times:
             self._dc.x_prev = float(ir)

@@ -8,6 +8,49 @@
 
 ## 1. Active Desktop Applications (`desktop/`)
 
+> **PRIMARY UI = Stitch** (`desktop/stitch_ui`, browser-based FastAPI + HTML/JS). The PySide6
+> workstations further down are legacy-but-importable (tests still import `PatientWindow` /
+> `DoctorWindow`); new feature work goes into `stitch_ui`, never into the Qt shells.
+
+### 1A. Stitch (primary, browser UI)
+
+| File | Lines | Key symbols |
+| :--- | :---: | :--- |
+| `desktop/stitch_ui/app.py` | 159 | `StitchDesktopWindow`, `main()`, `--role patient\|doctor\|self-learning`, LAN bind `0.0.0.0` |
+| `desktop/stitch_ui/backend.py` | 1,330 | `NexusTelemetryHub`, `create_app`, 33 routes, `/ws/telemetry` @6.6 Hz |
+| `desktop/stitch_ui/ai_engines.py` | 250 | `FIELD_SCHEMA`, `coerce_fields`, `run_assessment` (real branch engines) |
+| `desktop/stitch_ui/security.py` | 300 | `AuthStore` (scrypt + AES-GCM account file), `SessionManager`, `ensure_self_signed_cert` |
+| `desktop/stitch_ui/static/index.html` | 1,690 | 12 tab panels incl. `tab-ai-engines`, `switchTab()` |
+| `desktop/stitch_ui/static/nexus_bridge.js` | 800 | `applyState`, `mountPatientLoginGate`, `mountAiEnginesPanel`, `renderAiHealthRisk` |
+
+**Login gate** (on by default; `--no-auth` / `ENDO_TWIN_AUTH=off` disables):
+
+| Route | Purpose |
+| :--- | :--- |
+| `POST /api/auth/register` | Creates the account; invite required once any account exists or when the client is not loopback |
+| `POST /api/auth/login` | scrypt verify, 5-failure lockout, starts a server-side session, binds the hub to that patient |
+| `POST /api/auth/logout` \| `POST /api/auth/password` | Revoke session / rotate password and kill all sessions |
+| `GET /api/auth/me` | Session probe used by the gate (returns `authenticated: false` when absent) |
+| `POST /api/patient/local_login` | Retired → `410`; identity can no longer be claimed by the client |
+
+Middleware: every `/api/*` except the three auth routes needs a session; `/api/doctor/*` and `/doctor`
+need `role == "doctor"`; `/ws/telemetry` closes with `4401` when unauthenticated. Sessions are
+single-identity per process (`sessions.revoke_all()` on login), which is what makes the shared
+`hub.participant_id` safe.
+
+
+**Stitch AI endpoints** (real engines, zero fabricated numbers):
+
+| Route | Purpose |
+| :--- | :--- |
+| `GET /api/ai/features` | Schema + current values of fields the active branch engine reads |
+| `GET /api/ai/assessment?force=0` | Runs the real engine → probability, risk tier, `conformal_verdict`, metrics, `missing_inputs`, `basis`, disclaimer |
+| `POST /api/profile` | Whitelists + clamps fields to `FIELD_SCHEMA`, saves to `GLOBAL_BRANCH_STORE`, re-runs engine |
+| `GET /api/ai/research` | HPO-axis ODE, C-VoI artifact headline, symptom-log pain trend, Welford baseline |
+| `POST /api/wearable/connect` | `{ok, mode, state}`; `state.hardware.port` = `BLE:AA:BB:..`, `/dev/ttyACM0`, `host:port`, `DEMO` |
+
+### 1B. Legacy Qt workstations (importable, feature-frozen)
+
 | App | Entry File | Lines | Key Classes / Functions | Launch Script |
 | :--- | :--- | :---: | :--- | :--- |
 | **Patient Workstation** | `desktop/patient_app/main.py` | 8,465 | `SmartStackedWidget`, `PatientWindow` (top-bar `📡 Connect BLE` + inline Wearable Device BLE GATT scan/connect), `run()` | `LAUNCH/PATIENT_APP.sh` (`--ble`, `--ble-device`) / `LAUNCH/PATIENT_APP_DEMO.sh` |

@@ -12,7 +12,7 @@
 | :--- | :--- |
 | **Name** | ENDO-TWIN NEXUS — Multimodal AI Digital Hormone Twin (V8.3 → V10.0 → V11.0 Final Engineering Hybrid) |
 | **Disclaimer** | Research / risk-screening prototype. **NOT** a medical device. Never claim clinical diagnosis. |
-| **Primary Stack** | Python 3 (`.venv`), PySide6 (`6.12.0`), pyqtgraph, scikit-learn, numpy, pandas, scipy, SQLite |
+| **Primary Stack** | Python 3 (`.venv`), FastAPI + WebSocket, HTML/Tailwind/JS (`desktop/stitch_ui` — **primary UI**), PySide6 (`6.12.0`, legacy Qt shells), scikit-learn, numpy, pandas, scipy, SQLite |
 | **Secondary Stacks** | Kotlin / Jetpack Compose (Android), HTML/CSS/JS (`website/`), C++/Arduino (`hardware/`) |
 | **Test Runner** | `pytest` (`pytest.ini`: `testpaths = tests`, `pythonpath = . src`) |
 | **Total Repo Size** | ~3,500+ files — **only ~200 files are active source code**; the rest are Android build artifacts, docs, datasets, and exports. |
@@ -44,6 +44,7 @@ Read **ONLY** the brain file(s) matching your current task:
 | If your task involves... | Read this Brain file |
 | :--- | :--- |
 | Understanding repo layout, active vs legacy dirs, core data models | [`brain/ARCHITECTURE.md`](ARCHITECTURE.md) |
+| **Which UI is live vs legacy, Stitch AI endpoints** | [`brain/UI_DESKTOP.md`](UI_DESKTOP.md) |
 | AI/ML models, 5 disease branches, training, evaluation, XAI, Neural ODE, ultrasound CV | [`brain/ML_AND_DISEASE.md`](ML_AND_DISEASE.md) |
 | Desktop UI (Patient App, Doctor App, Unified Workstation, Model Trainer, Design System) | [`brain/UI_DESKTOP.md`](UI_DESKTOP.md) |
 | SQLite DBs, Personal Twin, self-learning baselines, security/isolation, FHIR, PDF/OCR reports | [`brain/DATABASE_AND_TWIN.md`](DATABASE_AND_TWIN.md) |
@@ -67,8 +68,8 @@ Read **ONLY** the brain file(s) matching your current task:
 | :--- | :---: | :--- |
 | `android/` | 2,047 | Gradle caches, KSP generated files, build outputs — use [`brain/MOBILE_AND_WEB.md`](MOBILE_AND_WEB.md) for the ~15 real `.kt` files |
 | `data/` | 305 | Raw/processed CSV datasets and runtime data |
-| `docs/` | 270 | Exhibition reports, PDFs, long markdown docs |
-| `notebooklm_all_docs/` | 214 | Exported NotebookLM copies of docs + images |
+| `docs/` | 272 | Exhibition reports, PDFs, long markdown docs — **still referenced by `scripts/build_*`**, do not move |
+| `legacy/notebooklm_exports/` | 214 | Exported NotebookLM copies of docs + images (moved to `legacy/`) |
 | `chrono_pcos_project V8/` | 206 | Legacy V8 snapshot (archived) |
 | `exports/` | 144 | Generated PDFs, charts, zips, deliverables |
 | `catboost_info/`, `dist/`, `DIST/`, `.venv/`, `.pytest_cache/` | — | Build/training/runtime artifacts |

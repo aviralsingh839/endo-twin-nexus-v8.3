@@ -26,7 +26,7 @@ try:
         QFrame, QSizePolicy, QSpacerItem
     )
     from PySide6.QtCore import Qt, QSize
-    from PySide6.QtGui import QFont
+    from PySide6.QtGui import QFont, QIcon, QPixmap
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -172,6 +172,10 @@ def get_launcher_status():
     s = get_status()
     ls = {}
     ls['PATIENT_APP'] = s.get('patient_kivy', {'status': 'FAIL', 'detail': ''})
+    stitch_ready = (PROJECT_ROOT / "desktop" / "stitch_ui" / "backend.py").exists()
+    stitch_detail = 'Live AI engines + BLE/USB/Wi-Fi + FHIR/dossier export'
+    ls['STITCH_APP'] = {'status': 'PASS' if stitch_ready else 'FAIL', 'detail': stitch_detail if stitch_ready else 'desktop/stitch_ui/backend.py not found'}
+    ls['STITCH_DOCTOR'] = {'status': 'PASS' if stitch_ready else 'FAIL', 'detail': stitch_detail if stitch_ready else 'desktop/stitch_ui/backend.py not found'}
     ls['PATIENT_ANDROID'] = s.get('patient_native', {'status': 'WARN', 'detail': ''})
     ls['DOCTOR_PC'] = s.get('doctor_pc', {'status': 'FAIL', 'detail': ''})
     ls['DOCTOR_ANDROID'] = s.get('doctor_native', {'status': 'WARN', 'detail': ''})
@@ -193,8 +197,6 @@ def get_launcher_status():
     ls['ENDO_TWIN'] = s.get('endo_core', {'status': 'FAIL', 'detail': ''})
     # General platform - should work even without disease model
     try:
-        from pathlib import Path
-        PROJECT_ROOT = Path(__file__).resolve().parents[1]
         if (PROJECT_ROOT / "apps" / "main" / "main_app.py").exists():
             ls['ENDO_TWIN'] = {'status': 'PASS', 'detail': 'General platform - Understand physiological patterns over time - ENDO-TWIN is platform, CHRONO-PCOS first model'}
         if (PROJECT_ROOT / "disease_models" / "chrono_pcos" / "model" / "chrono_pcos_model.py").exists():
@@ -205,7 +207,7 @@ def get_launcher_status():
 
 if PYSIDE_AVAILABLE:
     class AppCard(QFrame):
-        def __init__(self, title, description, status_info, launcher_name, parent=None):
+        def __init__(self, title, description, status_info, launcher_name, logo=None, parent=None):
             super().__init__(parent)
             self.launcher_name = launcher_name
             self.setFrameShape(QFrame.StyledPanel)
@@ -250,7 +252,18 @@ if PYSIDE_AVAILABLE:
             title_label.setWordWrap(True)
             title_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #F2EDF8; border: none; background: transparent;")
             title_label.setMinimumHeight(30)
-            layout.addWidget(title_label)
+            if logo and Path(str(logo)).exists():
+                title_row = QHBoxLayout()
+                logo_label = QLabel()
+                pix = QPixmap(str(logo))
+                if not pix.isNull():
+                    logo_label.setPixmap(pix.scaled(40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+                logo_label.setStyleSheet("border: none; background: transparent;")
+                title_row.addWidget(logo_label)
+                title_row.addWidget(title_label, 1)
+                layout.addLayout(title_row)
+            else:
+                layout.addWidget(title_label)
 
             # Description
             desc_label = QLabel(description)
@@ -348,6 +361,17 @@ if PYSIDE_AVAILABLE:
             header_layout.setContentsMargins(20, 20, 20, 20)
             header_layout.setSpacing(8)
 
+            logo_path = PROJECT_ROOT / "launcher" / "assets" / "logo.svg"
+            if logo_path.exists():
+                self.setWindowIcon(QIcon(str(logo_path)))
+                logo_pix = QPixmap(str(logo_path))
+                if not logo_pix.isNull():
+                    logo_label = QLabel()
+                    logo_label.setAlignment(Qt.AlignCenter)
+                    logo_label.setPixmap(logo_pix.scaled(88, 88, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+                    logo_label.setStyleSheet("background: transparent; border: none;")
+                    header_layout.addWidget(logo_label)
+
             title = QLabel("ENDO-TWIN - Personalized Physiological Modelling Platform")
             title.setAlignment(Qt.AlignCenter)
             title.setStyleSheet("font-size: 28px; font-weight: bold; color: white; background: transparent; border: none;")
@@ -424,9 +448,11 @@ if PYSIDE_AVAILABLE:
                 layout.setContentsMargins(12, 20, 12, 12)
                 layout.setSpacing(12)
                 r, c = 0, 0
-                for btn_title, btn_desc, launcher_name in buttons:
+                for btn in buttons:
+                    btn_title, btn_desc, launcher_name = btn[0], btn[1], btn[2]
+                    logo = btn[3] if len(btn) > 3 else None
                     ls = launcher_status.get(launcher_name, {'status': 'WARN', 'detail': ''})
-                    card = AppCard(btn_title, btn_desc, ls, launcher_name)
+                    card = AppCard(btn_title, btn_desc, ls, launcher_name, logo=logo)
                     layout.addWidget(card, r, c)
                     c += 1
                     if c >= 3:
@@ -436,11 +462,13 @@ if PYSIDE_AVAILABLE:
                 main_layout.addWidget(group)
 
             add_category("PATIENT", "Patient Platform - Mobile & Desktop", [
+                ("Patient Workstation\nStitch (Primary UI)", "Browser-based patient workstation: AI Engines tab, BLE/USB/Wi-Fi telemetry, FHIR + SHA-256 dossier export, cloud sync", "STITCH_APP", str(PROJECT_ROOT / "launcher" / "assets" / "logo.svg")),
                 ("Patient App\nPC Demo", "Dashboard, Profile, Measurements, Symptoms, Cycle, Results, Reports, Sharing, Find Care - Kivy offline-first", "PATIENT_APP"),
                 ("Patient Android\nAPK Build", "Patient Android - APK build workflow, PC demo if APK not built, touch-friendly mobile UI", "PATIENT_ANDROID"),
             ])
 
             add_category("DOCTOR", "Doctor Platform - Clinical Workstation", [
+                ("Doctor Workstation\nStitch (Primary UI)", "Browser-based doctor workstation: roster, cloud patients, live AI engines, 10-minute wear diagnostic, reports", "STITCH_DOCTOR", str(PROJECT_ROOT / "launcher" / "assets" / "logo.svg")),
                 ("Doctor PC\nFull Workstation", "Dashboard, Patient Management, Physiological Data, Advanced Analysis, Ultrasound, Longitudinal, Notes, Reports - PySide6", "DOCTOR_PC"),
                 ("Doctor Android\nMobile Review", "Patient list, search, profiles, measurements, trends, screening results, reports, notes", "DOCTOR_ANDROID"),
             ])

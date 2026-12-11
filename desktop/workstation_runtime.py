@@ -442,6 +442,8 @@ class StreamingFeatureProcessor:
             if ap is not None:
                 self.analog_ppg.add_sample(ppg_ts,float(ap))
         else:
+            if sample.ir <= 0 and sample.red <= 0:
+                self.ppg.reset()  # finger lifted: never report the previous window's pulse
             self.ppg.add_sample(ppg_ts,sample.ir,sample.red)
 
         if self.last_gsr_ts<=0.0 or ts-self.last_gsr_ts>=0.10:

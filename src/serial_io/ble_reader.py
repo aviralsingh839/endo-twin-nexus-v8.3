@@ -188,6 +188,12 @@ def unpack_standard_hr_packet(payload: bytes) -> NexusBLETelemetry:
     else:
         raise ValueError("Truncated 16-bit SIG HR packet")
     rr = int(round(60000.0 / hr)) if hr > 0 else 0
+    if flags & 0x10:  # RR-interval field present, units of 1/1024 s (SIG 0x2A37)
+        offset = 3 if flags & 0x01 else 2
+        if len(payload) >= offset + 2:
+            rr_units = struct.unpack("<H", payload[offset:offset + 2])[0]
+            if rr_units:
+                rr = int(round(rr_units * 1000.0 / 1024.0))
     return NexusBLETelemetry(
         timestamp_ms=int(time.monotonic() * 1000) & 0xFFFFFFFF,
         ppg_raw=32768 if hr > 0 else 0,

@@ -71,13 +71,28 @@ Always prefer running **targeted** test files first, then the full suite when ne
 - `tests/test_i18n_translator.py` — i18n & population benchmarks
 - `tests/test_care_discovery.py` — Care & supply discovery
 
+**Stitch primary UI (the shipped surface)**
+- `tests/test_stitch_ui_app.py` — static UI wiring, `/api/wearable/ports` (`ble_default`), BLE scan/connect contract `{ok, mode, state}`
+- `tests/test_stitch_ai_engines.py` — `/api/ai/features`, `/api/ai/assessment`, `/api/profile` whitelist+clamp, `/api/ai/research`, healing trend, branch schema switch
+- `tests/test_secure_login.py` — anonymous API 401, HttpOnly+SameSite cookie, 5-try lockout, AES-GCM account file + `0600` key, patient→doctor 403, session revocation on second login/logout/password change, identity from session only, `4401` websocket, TLS SAN cert
+- `tests/conftest.py` — sets `ENDO_TWIN_AUTH=off` so the other suites test the workstation, not the gate
+- `tests/test_architecture_boundaries.py` — Stitch must not import frozen Qt apps; `.ignore` blacklist and `legacy/README.md` must stay complete
+
 ---
 
 ## 2. Common Launch & Training Commands
 
+✅ `make bootstrap` → install · `make test` → full suite (`tests/`)
+
 ```bash
 # Control Center / Main Launcher
 ./START.sh                     # or ./ENDO_TWIN.sh
+
+# One-command paths (see QUICKSTART.md / Makefile)
+make run                       # patient workstation + login gate
+make doctor                    # clinician workstation (role-gated)
+make run-tls                   # HTTPS with generated self-signed cert
+make test-fast                 # login + AI engines + UI + boundaries
 
 # Individual Desktop Workstations
 ./LAUNCH/STITCH_APP.sh         # Exact Stitch Bio-Telemetry Patient Native App (100% offline + Cloud Sync)
