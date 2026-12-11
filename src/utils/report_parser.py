@@ -164,8 +164,11 @@ class ClinicalReportParser:
             rec["Height(Cm)"] = float(profile.get("height_cm") or 162.0)
             rec["BMI"] = float(profile.get("bmi") or 24.5)
             rec["Waist(inch)"] = float(profile.get("waist_cm") or 32.0)
-            rec["Cycle length(days)"] = float(profile.get("usual_cycle_length_days") or 28.0)
-            rec["Cycle(R/I)"] = 4 if profile.get("cycle_irregular") else 2  # canonical CSV encoding: 4=irregular, 2=regular
+            cycle_days = float(profile.get("usual_cycle_length_days") or 28.0)
+            # Cycle length(days) is bleeding duration (0-14 in the cohort), not the cycle
+            # interval: a 45-day cycle must go into Cycle(R/I), not into a field capped at 14.
+            rec["Cycle length(days)"] = 5.0
+            rec["Cycle(R/I)"] = 4 if (profile.get("cycle_irregular") or cycle_days > 35.0) else 2
             if profile.get("glucose_mg_dl") is not None:
                 rec["RBS(mg/dl)"] = float(profile["glucose_mg_dl"])
             if profile.get("systolic_bp") is not None:
@@ -174,20 +177,20 @@ class ClinicalReportParser:
                 rec["BP _Diastolic (mmHg)"] = float(profile["diastolic_bp"])
 
         if not matched_profile:
-            # Clinical context derivation
-            pcos_target = rec["PCOS (Y/N)"]
+            # Cohort-typical values only. These used to be derived from rec["PCOS (Y/N)"],
+            # which is the report's own screening verdict -> the model was trained on its own answer.
             rec["Age (yrs)"] = 25.0
-            rec["BMI"] = 27.5 if pcos_target == 1 else 22.8
-            rec["Cycle(R/I)"] = 4 if pcos_target == 1 else 2  # canonical CSV encoding: 4=irregular, 2=regular
-            rec["Cycle length(days)"] = 46.0 if pcos_target == 1 else 28.0
-            rec["hair growth(Y/N)"] = 1 if pcos_target == 1 else 0
-            rec["Pimples(Y/N)"] = 1 if pcos_target == 1 else 0
-            rec["Skin darkening (Y/N)"] = 1 if pcos_target == 1 else 0
-            rec["Weight gain(Y/N)"] = 1 if pcos_target == 1 else 0
-            rec["Fast food (Y/N)"] = 1 if pcos_target == 1 else 0
-            rec["RBS(mg/dl)"] = 118.0 if pcos_target == 1 else 92.0
-            rec["BP _Systolic (mmHg)"] = 126.0 if (rec.get("Pulse rate(bpm)", 75) > 85 or pcos_target == 1) else 116.0
-            rec["BP _Diastolic (mmHg)"] = 82.0 if (rec.get("Pulse rate(bpm)", 75) > 85 or pcos_target == 1) else 76.0
+            rec["BMI"] = 24.5
+            rec["Cycle(R/I)"] = 2  # canonical CSV encoding: 4=irregular, 2=regular
+            rec["Cycle length(days)"] = 5.0  # bleeding duration in days, cohort median
+            rec["hair growth(Y/N)"] = 0
+            rec["Pimples(Y/N)"] = 0
+            rec["Skin darkening (Y/N)"] = 0
+            rec["Weight gain(Y/N)"] = 0
+            rec["Fast food (Y/N)"] = 0
+            rec["RBS(mg/dl)"] = 92.0
+            rec["BP _Systolic (mmHg)"] = 126.0 if rec.get("Pulse rate(bpm)", 75) > 85 else 116.0
+            rec["BP _Diastolic (mmHg)"] = 82.0 if rec.get("Pulse rate(bpm)", 75) > 85 else 76.0
 
         # 6. Derive 5 Complication Domain Targets
         # Glycemic
@@ -205,7 +208,7 @@ class ClinicalReportParser:
         rec["metabolic_complication"] = 1 if (bmi >= 25.0 or rec.get("Weight gain(Y/N)") == 1) else 0
 
         # Cycle / Endometrial
-        rec["cycle_complication"] = 1 if (rec.get("Cycle(R/I)") == 2 or rec.get("Cycle length(days)", 28.0) > 35.0) else 0
+        rec["cycle_complication"] = 1 if rec.get("Cycle(R/I)") == 4 else 0  # 4 = irregular in canonical encoding
 
         # Autonomic
         hrv = rec.get("hrv_rmssd_ms", 45.0)
