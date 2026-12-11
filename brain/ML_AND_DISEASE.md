@@ -19,7 +19,7 @@ Public Kaggle PCOS cohort, Kerala India, N=541 (177+/364-), 5x5 nested CV, 25 fo
 - **Tier C has incorporation bias**: follicle counts are a Rotterdam criterion, so 0.96 is not a screening claim. Tier A is the screening claim.
 - Never call N=541 "private clinic data" — it is the public Kaggle/Kerala cohort.
 - C-VoI triage: `src/research_dynamics/conformal_voi_triage.py` → `models/trained/conformal_voi_triage.json`, which also carries `exact_replay_pareto_audit` (participant-clustered bootstrap LCB + policy selection) and `patient_records` (re-auditable without refitting).
-- **C-VoI exact-replay verdict (negative for its own headline):** the cheapest gate-passing policy is `tier_a_only` at ₹0. `conformal_voi_stepwise_triage` costs ₹1,233.6/pt and sits on the Pareto frontier only for **+3.1 pp coverage** (0.937 vs 0.906) while abstaining **more** (18.9% vs 17.6%). "−71.3% cost" is against full workup (₹4,300), **not** against the free policy — never quote it alone.
+- **C-VoI exact-replay verdict (negative for its own headline):** the cheapest gate-passing policy is `tier_a_only` at ₹0. `conformal_voi_stepwise_triage` costs ₹1,233.6/pt and sits on the Pareto frontier only for **+3.2 pp coverage** (0.937 vs 0.906) while abstaining **more** (18.9% vs 17.6%). "−71.3% cost" is against full workup (₹4,300), **not** against the free policy — never quote it alone.
 
 ---
 
