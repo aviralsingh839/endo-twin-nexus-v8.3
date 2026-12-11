@@ -1045,6 +1045,12 @@ def create_app(
         except AuthError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
         if account.patient_id:
+            try:
+                from src.personal_twin import profile_store
+
+                profile_store.remove_profile(account.patient_id)
+            except Exception:
+                pass
             for branch in DiseaseBranchType:
                 try:
                     raw = GLOBAL_BRANCH_STORE._load_branch_profiles_json(branch.value)

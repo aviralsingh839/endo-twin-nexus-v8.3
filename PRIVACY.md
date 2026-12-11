@@ -26,7 +26,7 @@ attacker but the clinical JSON is readable.
 ## Your rights, implemented
 
 - **Delete everything**: Settings → *Delete Account & Data*. Requires your password,
-  removes the account and wipes that participant ID from all five branch stores.
+  removes the account and wipes that participant ID from all five branch stores and the personal twin store.
 - **Consent**: accounts cannot be created without ticking the research-prototype notice;
   the timestamp is stored with the account (`consent_at`).
 - **Session control**: 30 min idle / 12 h absolute timeout, sign-out revokes the token
