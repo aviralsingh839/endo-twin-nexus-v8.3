@@ -83,6 +83,9 @@ Always prefer running **targeted** test files first, then the full suite when ne
 ## 2. Common Launch & Training Commands
 
 ✅ `make bootstrap` → install · `make test` → full suite (`tests/`)
+⚠️ Each file runs in its own process: Qt state leaks between modules, and any module importing
+PySide6 can segfault at *interpreter shutdown* after its tests already passed. `scripts/run_tests.py`
+reports that as PASS with a `[teardown crash, tests passed]` note — check the summary line, not the exit code.
 
 ```bash
 # Control Center / Main Launcher

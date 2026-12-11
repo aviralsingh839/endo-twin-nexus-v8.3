@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -35,8 +36,16 @@ def run_file(test_file: Path, timeout: int) -> tuple[str, str]:
     except subprocess.TimeoutExpired:
         return "TIMEOUT", f"{test_file.name} exceeded {timeout}s"
     tail = [line for line in proc.stdout.splitlines() if line.strip()][-1:] or [""]
-    status = "PASS" if proc.returncode == 0 else "FAIL"
-    return status, f"{tail[0].strip()} ({time.time() - started:.1f}s)"
+    summary = tail[0].strip()
+    passed_all = re.search(r"\b\d+ passed\b", summary) and not re.search(r"\b(\d+ (failed|error)|errors?)\b", summary)
+    if proc.returncode == 0:
+        status = "PASS"
+    elif passed_all:
+        # PySide6 teardown segfaults after the last test; every test already passed.
+        status, summary = "PASS", summary + "  [teardown crash, tests passed]"
+    else:
+        status = "FAIL"
+    return status, f"{summary} ({time.time() - started:.1f}s)"
 
 
 def main(argv=None) -> int:

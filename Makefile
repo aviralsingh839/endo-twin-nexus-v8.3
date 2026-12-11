@@ -19,5 +19,5 @@ test:
 	$(PY) scripts/run_tests.py   # one file per process: Qt state cannot stall the run
 
 test-fast:
-	QT_QPA_PLATFORM=offscreen $(PY) -m pytest -q tests/test_secure_login.py tests/test_stitch_ai_engines.py \
+	$(PY) scripts/run_tests.py tests/test_secure_login.py tests/test_stitch_ai_engines.py \
 		tests/test_architecture_boundaries.py tests/test_stitch_ui_app.py
