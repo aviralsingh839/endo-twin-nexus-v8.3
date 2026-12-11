@@ -22,6 +22,9 @@
 | `desktop/stitch_ui/security.py` | 300 | `AuthStore` (scrypt + AES-GCM account file), `SessionManager`, `ensure_self_signed_cert` |
 | `desktop/stitch_ui/static/index.html` | 1,690 | 12 tab panels incl. `tab-ai-engines`, `switchTab()` |
 | `desktop/stitch_ui/static/nexus_bridge.js` | 800 | `applyState`, `mountPatientLoginGate`, `mountAiEnginesPanel`, `renderAiHealthRisk` |
+| `desktop/stitch_ui/static/self_learning_bridge.js` | 470 | `applyLiveStats` (cohort/hardware tiles from `/api/self_learning/profiles`), `initProfilesPage`, `initCalibratePage` |
+
+**No invented telemetry (2026-12):** the self-learning and doctor screens used to print hardcoded `250 S/s`, `5/5 nodes`, `18 subjects`, `SQLITE-AES`, `SRAM Heap: 284 KB`, `36.42 °C` and a `Math.random()` packet terminal. All of it is gone. Values now come from `/api/state` (`hardware`, `packet_log`, `sample_rate_hz`) and the `stats` block of `/api/self_learning/profiles`. Disconnected reads `DEVICE NOT CONNECTED`, `0 / 0`, `OFFLINE`. The store is plaintext JSON — the UI says so; only the account file is AES-GCM. If you add a tile, wire it to an endpoint or show an empty state.
 
 **Login gate** (on by default; `--no-auth` / `ENDO_TWIN_AUTH=off` disables):
 

@@ -462,7 +462,7 @@ class NexusTelemetryHub:
             self.latest_sample = snap
             if isinstance(new_row, dict) and new_row:
                 self.latest_features = new_row
-            self.packet_log.append(snap)
+            self.packet_log.append({"_ts": now, **snap})
 
             if self.calibrating and (now - self.calibration_started_ts >= self.calibration_duration_s):
                 self.calibrating = False
@@ -553,6 +553,17 @@ class NexusTelemetryHub:
                 self.profile["cycle_day"] = int(payload.cycle_day)
             GLOBAL_BRANCH_STORE.save_profile(self.active_branch, self.participant_id, self.profile)
         return {"ok": True, "entry": entry, "total_logs": len(logs)}
+
+    def _measured_sample_rate(self) -> float:
+        """Packets per second over the last 5 s of the real packet log. 0.0 when idle."""
+        if not self.packet_log:
+            return 0.0
+        now = time.time()
+        recent = [t for t in (p.get("_ts") for p in self.packet_log if isinstance(p, dict)) if t and now - t <= 5.0]
+        if len(recent) < 2:
+            return 0.0
+        span = max(max(recent) - min(recent), 1e-6)
+        return round((len(recent) - 1) / span, 1)
 
     def get_welford_summary(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -749,6 +760,8 @@ class NexusTelemetryHub:
                     "duration_s": self.calibration_duration_s,
                 },
                 "telemetry": dict(self.latest_sample),
+                "packet_log": list(self.packet_log)[-25:],
+                "sample_rate_hz": self._measured_sample_rate(),
                 "waves": {
                     "ppg": list(self.ppg_wave)[-80:],
                     "gsr": list(self.gsr_wave)[-80:],
@@ -1168,7 +1181,42 @@ def create_app(
                     "learning": learning,
                 }
             )
-        return JSONResponse({"active_participant_id": active_id, "profiles": enriched, "count": len(enriched)})
+        by_branch: Dict[str, int] = {}
+        validated = 0
+        total_samples = 0
+        for e in enriched:
+            b = str(e.get("branch") or "pcos")
+            by_branch[b] = by_branch.get(b, 0) + 1
+            n_samples = int((e.get("learning") or {}).get("samples") or 0)
+            total_samples += n_samples
+            if n_samples > 0:
+                validated += 1
+
+        hw = hub.get_state_snapshot().get("hardware", {})
+        stats = {
+            "profiles": len(enriched),
+            "by_branch": by_branch,
+            "baseline_validated": validated,
+            "baseline_pending": len(enriched) - validated,
+            "telemetry_samples": total_samples,
+            "hardware": {
+                "connected": bool(hw.get("connected")),
+                "mode": hw.get("mode") or "disconnected",
+                "port": hw.get("port") or "",
+                "provenance": hw.get("provenance") or "DISCONNECTED",
+                "detail": hw.get("detail") or "",
+                "sample_rate_hz": hub._measured_sample_rate(),
+                "sample_count": int(hw.get("sample_count") or 0),
+            },
+            "storage": {
+                "engine": "JSON (plaintext on disk)",
+                "account_store_encrypted": True,
+                "account_store_cipher": "AES-GCM",
+            },
+        }
+        return JSONResponse(
+            {"active_participant_id": active_id, "profiles": enriched, "count": len(enriched), "stats": stats}
+        )
 
     @app.post("/api/self_learning/register")
     async def api_sl_register(payload: Dict[str, Any]):

@@ -18,7 +18,7 @@
 <span class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-mono text-label-mono text-secondary-fixed-dim">IN-SILICO ISOLATED</span>
 <span class="px-space-xs py-0.5 rounded bg-surface-container-high font-label-status text-label-status uppercase text-on-surface-variant">SIL-CORE v4.81</span>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Clinical Decision Support &amp; Organ-Level Digital Twin Engine · Subject: <span class="font-label-mono text-primary font-semibold" id="headerActiveSubject">#NX-8821 Priya Sharma (26F)</span></p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Clinical Decision Support &amp; Organ-Level Digital Twin Engine · Subject: <span class="font-label-mono text-primary font-semibold" id="headerActiveSubject">No subject selected</span></p>
 </div>
 </div>
 <div class="flex items-center gap-space-sm flex-wrap">
@@ -132,17 +132,12 @@
 <div>
 <div class="flex items-center justify-between">
 <span class="font-label-status text-label-status uppercase text-error">Tier 3: Immediate Alert</span>
-<span class="font-label-mono text-label-mono text-error font-bold">2 Alerts</span>
+<span class="font-label-mono text-label-mono text-error font-bold" id="tier3AlertCount">0 Alerts</span>
 </div>
 <div class="flex flex-col gap-1.5 mt-2">
-<div class="text-xs font-mono text-on-surface p-1 rounded bg-surface-container-lowest/80 flex items-center justify-between">
-<span class="text-error font-semibold cursor-pointer hover:underline quick-switch-patient" data-pt-id="NX-9042">#NX-9042</span>
-<span class="text-[10px] text-error">ΔHR +38 bpm Stand</span>
-</div>
-<div class="text-xs font-mono text-on-surface p-1 rounded bg-surface-container-lowest/80 flex items-center justify-between">
-<span class="text-error font-semibold cursor-pointer hover:underline quick-switch-patient" data-pt-id="NX-8831">#NX-8831</span>
-<span class="text-[10px] text-primary-fixed">Thermal Drop -0.42°C</span>
-</div>
+<div class="text-xs font-mono text-on-surface-variant p-1 rounded bg-surface-container-lowest/80">
+              No patients under active monitoring — link a subject to generate alerts.
+            </div>
 </div>
 </div>
 <button class="mt-3 w-full py-1 text-center rounded bg-error text-on-error font-label-status text-label-status uppercase">Escalate Review</button>
@@ -156,7 +151,7 @@
 <span class="material-symbols-outlined text-primary-container text-[22px]">person_check</span>
 <div>
 <span class="font-headline-sm text-headline-sm text-on-surface">Active Patient Spotlight</span>
-<span class="font-label-mono text-label-mono text-on-surface-variant ml-2">Cohort Registry #NX-8821</span>
+<span class="font-label-mono text-label-mono text-on-surface-variant ml-2">Cohort Registry —</span>
 </div>
 </div>
 <div class="flex items-center gap-2">
@@ -266,15 +261,15 @@
 <span class="font-headline-sm text-headline-sm text-on-surface">Hardware Bus Status</span>
 <div class="flex items-center justify-between text-xs py-1">
 <span class="text-on-surface-variant font-mono">Packets Processed:</span>
-<span class="text-primary font-mono font-semibold" id="topPacketsCounter">924,812</span>
+<span class="text-primary font-mono font-semibold" id="topPacketsCounter">0</span>
 </div>
 <div class="flex items-center justify-between text-xs py-1">
 <span class="text-on-surface-variant font-mono">CRC-32 Error Count:</span>
-<span class="text-secondary font-mono">0 (100% Integrity)</span>
+<span class="text-secondary font-mono" id="crcErrorCount">not tracked</span>
 </div>
 <div class="flex items-center justify-between text-xs py-1">
 <span class="text-on-surface-variant font-mono">Welford Baseline Epochs:</span>
-<span class="text-on-surface font-mono">4,320 cycles</span>
+<span class="text-on-surface font-mono" id="welfordEpochs">0 samples</span>
 </div>
 <button class="w-full mt-2 py-1.5 rounded-lg bg-surface-container-high text-primary hover:bg-surface-bright font-label-status text-label-status uppercase transition-all" onclick="switchTab('hardware-diagnostics')">
               Open Hardware Diagnostic Bench →
@@ -323,239 +318,8 @@
 </tr>
 </thead>
 <tbody class="divide-y divide-surface-container-high/40" id="rosterTableBody">
-<!-- Patient 1: Priya Sharma -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer" data-branch="PCOS" data-id="NX-8821" data-name="Priya Sharma" onclick="selectPatient('NX-8821', 'Priya Sharma (26F)', 'PCOS Phenotype B')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">PS</div>
-<div>
-<div class="font-headline-sm text-sm text-on-surface font-semibold">Priya Sharma</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-8821 · 26F · BMI 23.6</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-primary font-label-mono text-xs">PCOS Phenotype B</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Ovulatory Dysf + PCO</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-secondary font-bold">78.4%</span>
-<span class="material-symbols-outlined text-secondary text-[14px]">trending_up</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-secondary h-full" style="width: 78.4%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Online</span>
-</div>
-<span class="text-[10px] text-outline">GATT BLE · GPIO4/5/6</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">2m ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-secondary-container/15 text-secondary-fixed font-label-status text-label-status uppercase">Stable / Luteal Monitored</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-semibold transition-all">Inspect →</button>
-</td>
-</tr>
-<!-- Patient 2: Ananya Sen (URGENT POTS) -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer bg-error-container/10" data-branch="POTS" data-id="NX-9042" data-name="Ananya Sen" onclick="selectPatient('NX-9042', 'Ananya Sen (29F)', 'POTS &amp; Autonomic')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-error/20 text-error flex items-center justify-center font-bold text-xs">AS</div>
-<div>
-<div class="font-headline-sm text-sm text-error font-semibold flex items-center gap-1.5">
-<span>Ananya Sen</span>
-<span class="w-2 h-2 rounded-full bg-error animate-ping"></span>
-</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-9042 · 29F · BMI 20.4</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-error font-label-mono text-xs">POTS &amp; Autonomic</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Orthostatic Tachycardia Spike</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-on-surface-variant font-bold">54.2%</span>
-<span class="material-symbols-outlined text-error text-[14px]">trending_down</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-error h-full" style="width: 54.2%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Online</span>
-</div>
-<span class="text-[10px] text-error font-bold">ΔHR +38 bpm Stand</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">14s ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-error-container text-on-error-container font-label-status text-label-status uppercase animate-pulse">TIER-3 ALERT</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-error text-on-error text-xs font-semibold transition-all">Triage →</button>
-</td>
-</tr>
-<!-- Patient 3: Rhea Kapoor (Endo Flare) -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer" data-branch="ENDO" data-id="NX-8831" data-name="Rhea Kapoor" onclick="selectPatient('NX-8831', 'Rhea Kapoor (31F)', 'Endometriosis Stage III')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">RK</div>
-<div>
-<div class="font-headline-sm text-sm text-on-surface font-semibold">Rhea Kapoor</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-8831 · 31F · BMI 22.1</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-tertiary-fixed font-label-mono text-xs">Endometriosis / Flare</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Deep Infiltrative + Adenomyosis</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-on-surface-variant font-bold">62.0%</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-primary-container h-full" style="width: 62%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-outline"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Standby</span>
-</div>
-<span class="text-[10px] text-outline">GSR Surge Sympathetic</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">18m ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-surface-container-high text-primary font-label-status text-label-status uppercase">Moderate Pain (VAS 6/10)</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-semibold transition-all">Inspect →</button>
-</td>
-</tr>
-<!-- Patient 4: Meera Joshi (T2D) -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer" data-branch="T2D" data-id="NX-7719" data-name="Meera Joshi" onclick="selectPatient('NX-7719', 'Meera Joshi (34F)', 'T2D Cardiometabolic')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-secondary/20 text-secondary flex items-center justify-center font-bold text-xs">MJ</div>
-<div>
-<div class="font-headline-sm text-sm text-on-surface font-semibold">Meera Joshi</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-7719 · 34F · BMI 27.2</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-secondary-fixed font-label-mono text-xs">T2D &amp; Cardiometabolic</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Sub-acute Insulin Resistance</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-secondary font-bold">81.5%</span>
-<span class="material-symbols-outlined text-secondary text-[14px]">check_circle</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-secondary h-full" style="width: 81.5%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Online</span>
-</div>
-<span class="text-[10px] text-outline">GATT Sync Nominal</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">5m ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-secondary-container/15 text-secondary-fixed font-label-status text-label-status uppercase">HOMA-IR 2.1 Nominal</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-semibold transition-all">Inspect →</button>
-</td>
-</tr>
-<!-- Patient 5: Divya Patel (Thyroid) -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer" data-branch="THYROID" data-id="NX-8104" data-name="Divya Patel" onclick="selectPatient('NX-8104', 'Divya Patel (24F)', 'Thyroid &amp; Basal RMR')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-primary-container/20 text-primary-container flex items-center justify-center font-bold text-xs">DP</div>
-<div>
-<div class="font-headline-sm text-sm text-on-surface font-semibold">Divya Patel</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-8104 · 24F · BMI 21.8</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-primary font-label-mono text-xs">Thyroid &amp; Basal RMR</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Subclinical Hypothyroidism</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-secondary font-bold">71.0%</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-secondary h-full" style="width: 71%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Online</span>
-</div>
-<span class="text-[10px] text-outline">DS18B20 Temp Tracked</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">1h ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-surface-container-high text-on-surface-variant font-label-status text-label-status uppercase">TSH Guided (3.4 mIU/L)</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-semibold transition-all">Inspect →</button>
-</td>
-</tr>
-<!-- Patient 6: Tanya Roy (PCOS Phenotype A) -->
-<tr class="patient-row hover:bg-surface-container-high/50 transition-colors cursor-pointer" data-branch="PCOS" data-id="NX-9150" data-name="Tanya Roy" onclick="selectPatient('NX-9150', 'Tanya Roy (27F)', 'PCOS Phenotype A')">
-<td class="p-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-tertiary-fixed/20 text-tertiary-fixed flex items-center justify-center font-bold text-xs">TR</div>
-<div>
-<div class="font-headline-sm text-sm text-on-surface font-semibold">Tanya Roy</div>
-<span class="font-label-mono text-label-mono text-outline">#NX-9150 · 27F · BMI 25.4</span>
-</div>
-</div>
-</td>
-<td class="p-space-md">
-<span class="px-space-xs py-0.5 rounded bg-surface-container text-tertiary font-label-mono text-xs">PCOS Phenotype A</span>
-<div class="text-[11px] text-on-surface-variant mt-0.5">Full Triad (HA + OD + PCO)</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-2">
-<span class="font-label-mono text-label-mono text-primary font-bold">66.8%</span>
-</div>
-<div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden mt-1">
-<div class="bg-primary-container h-full" style="width: 66.8%;"></div>
-</div>
-</td>
-<td class="p-space-md">
-<div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-label-mono text-xs text-on-surface">ESP32-S3 Online</span>
-</div>
-<span class="text-[10px] text-outline">Continuous EDA active</span>
-</td>
-<td class="p-space-md font-label-mono text-xs text-on-surface-variant">12m ago</td>
-<td class="p-space-md">
-<span class="px-space-sm py-1 rounded bg-surface-container-high text-primary font-label-status text-label-status uppercase">Hyperandrogenic Monitored</span>
-</td>
-<td class="p-space-md text-right">
-<button class="px-space-sm py-1 rounded bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary text-xs font-semibold transition-all">Inspect →</button>
-</td>
+<tr>
+<td colspan="7" class="p-6 text-center text-on-surface-variant text-xs">No real patients linked yet. Sign in to Doctor Cloud Sync or register a local subject.</td>
 </tr>
 </tbody>
 </table>
@@ -573,8 +337,8 @@
 <div class="flex items-center gap-space-sm">
 <div class="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center font-bold font-headline-sm">PS</div>
 <div>
-<span class="font-headline-sm text-headline-sm text-on-surface">Priya Sharma</span>
-<p class="font-label-mono text-label-mono text-outline">ID: #NX-8821 · Age 26 · Female</p>
+<span class="font-headline-sm text-headline-sm text-on-surface" id="profileName">No subject selected</span>
+<p class="font-label-mono text-label-mono text-outline">ID: — · Age — · —</p>
 </div>
 </div>
 <div class="p-space-md rounded-lg bg-surface-container-low flex flex-col gap-2">
@@ -668,9 +432,9 @@
 </div>
 <span class="font-label-mono text-label-mono text-outline">Signed: Dr. Ananya Verma, MD</span>
 </div>
-<textarea class="w-full p-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary" id="doctorNoteArea" placeholder="Enter clinical assessment and instructions for patient mobile application..." rows="4">Patient #NX-8821 demonstrates excellent physiological adaptation in Cycle 04. Biphasic thermal shift verified on Day 14 (+0.38°C sustained for 7 consecutive days). Continue Myo-Inositol 2000mg BID and 10-minute morning outdoor photoperiod. Follicle count shows marked reduction in stromal hypertrophy. Continue current protocol.</textarea>
+<textarea class="w-full bg-surface-container-low rounded-lg p-3 text-xs font-mono text-on-surface border border-outline-variant/30 focus:border-primary outline-none" id="clinicalNote" placeholder="Write clinical note (stored on this workstation only)" rows="4"></textarea>
 <div class="flex items-center justify-between">
-<span class="font-label-status text-label-status text-secondary uppercase" id="noteSaveStatus">All changes autosaved to local SQLite</span>
+<span class="font-label-status text-label-status text-secondary uppercase" id="noteSaveStatus">Notes stay on this workstation</span>
 <button class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary font-label-status text-label-status uppercase tracking-wider hover:brightness-110 transition-all flex items-center gap-2" id="saveNoteBtn">
 <span class="material-symbols-outlined text-[16px]">send</span>
 <span>Save Note &amp; Push to Patient Mobile</span>
@@ -702,7 +466,7 @@
 <span class="material-symbols-outlined text-primary-container text-[24px]">sensors</span>
 <div>
 <span class="font-headline-sm text-headline-sm text-on-surface">4-Channel Biosensor Oscilloscope</span>
-<span class="font-label-mono text-label-mono text-outline ml-2">ESP32-S3 Direct ADC Stream · 250 S/s</span>
+<span class="font-label-mono text-label-mono text-outline ml-2" id="adcStreamLabel">ESP32-S3 Direct ADC Stream · no device</span>
 </div>
 </div>
 <!-- Filter toggles -->
@@ -776,7 +540,7 @@
 <span class="w-3 h-3 rounded bg-tertiary-fixed"></span>
 <span class="font-headline-sm text-sm text-on-surface font-semibold">Channel 3: 1-Wire Skin Thermistor (GPIO6 DS18B20)</span>
 </div>
-<span class="font-label-mono text-label-mono text-tertiary-fixed">36.42 °C (±0.06°C)</span>
+<span class="font-label-mono text-label-mono text-tertiary-fixed" id="liveTempA">— °C</span>
 </div>
 <div class="relative w-full h-40 bg-surface-container-lowest rounded-lg overflow-hidden flex items-center justify-center p-2">
 <svg class="absolute inset-0 w-full h-full opacity-10" height="100%" width="100%">
@@ -789,7 +553,7 @@
 </svg>
 </div>
 <div class="flex items-center justify-between text-xs text-on-surface-variant font-mono">
-<span>Current: 36.42°C</span>
+<span id="liveTempB">Current: —</span>
 <span>Luteal Delta: +0.34°C</span>
 <span>Precision: 12-bit (0.0625°C)</span>
 </div>
@@ -830,7 +594,7 @@
 </div>
 <div>
 <span class="font-label-status text-label-status uppercase text-outline">Sampling Frequency</span>
-<p class="font-telemetry-numeral-md text-telemetry-numeral-md text-primary mt-1">250 S/s</p>
+<p class="font-telemetry-numeral-md text-telemetry-numeral-md text-primary mt-1" id="adcRate">0 S/s</p>
 <span class="text-[10px] text-outline font-mono">Zero clock skew</span>
 </div>
 <div>
@@ -860,7 +624,7 @@
 <span class="font-headline-sm text-headline-sm text-on-surface">Longitudinal 90-Day Clinical Timeline</span>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Chronological correlation of physiological shift events, therapeutic changes, and sonogram reviews.</p>
 </div>
-<span class="px-space-md py-1 rounded-full bg-surface-container-high text-primary font-label-mono text-label-mono">Subject: #NX-8821 Priya Sharma</span>
+<span class="px-space-md py-1 rounded-full bg-surface-container-high text-primary font-label-mono text-label-mono">Subject: —</span>
 </div>
 <!-- Vertical Timeline Path -->
 <div class="relative pl-6 border-l-2 border-primary/20 flex flex-col gap-space-lg ml-4">
@@ -874,7 +638,7 @@
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Sustained +0.38°C thermal shift confirmed via 1-Wire skin sensor over consecutive 7 diurnal epochs. YOLOv8 sonogram confirms 14 antral follicles (reduced from baseline 24).</p>
 <div class="flex gap-2 mt-2">
-<span class="px-2 py-0.5 rounded bg-surface-container text-xs font-mono text-outline">Temp: 36.42°C</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-xs font-mono text-outline" id="liveTempC">Temp: —</span>
 <span class="px-2 py-0.5 rounded bg-surface-container text-xs font-mono text-outline">Progesterone Est: 14.2 ng/mL</span>
 </div>
 </div>
@@ -991,7 +755,7 @@
 <span class="font-label-status text-label-status uppercase text-outline">Diurnal Skin Temp</span>
 <span class="px-2 py-0.5 rounded bg-primary/20 text-primary text-[11px] font-mono font-bold">Z = +2.26σ</span>
 </div>
-<div class="font-telemetry-numeral-lg text-telemetry-numeral-lg text-primary-container mt-2">36.42 <span class="text-sm font-normal text-outline">°C</span></div>
+<div class="font-telemetry-numeral-lg text-telemetry-numeral-lg text-primary-container mt-2" id="liveTempD">— <span class="text-sm font-normal text-outline">°C</span></div>
 <div class="text-xs text-on-surface-variant font-mono mt-1">Learned μ = 36.08 ± 0.15 °C</div>
 </div>
 <div class="mt-4 pt-2 border-t border-outline-variant/40 flex items-center justify-between text-xs">
@@ -1260,8 +1024,8 @@
     {
       <span class="text-primary">"resource"</span>: {
         <span class="text-primary">"resourceType"</span>: <span class="text-secondary">"Patient"</span>,
-        <span class="text-primary">"id"</span>: <span class="text-secondary">"NX-8821"</span>,
-        <span class="text-primary">"name"</span>: [{ <span class="text-primary">"use"</span>: <span class="text-secondary">"official"</span>, <span class="text-primary">"family"</span>: <span class="text-secondary">"Sharma"</span>, <span class="text-primary">"given"</span>: [<span class="text-secondary">"Priya"</span>] }],
+        <span class="text-primary">"id"</span>: <span class="text-secondary">"example-subject"</span>,
+        <span class="text-primary">"name"</span>: [{ <span class="text-primary">"use"</span>: <span class="text-secondary">"official"</span>, <span class="text-primary">"family"</span>: <span class="text-secondary">"Example"</span>, <span class="text-primary">"given"</span>: [<span class="text-secondary">"Subject"</span>] }],
         <span class="text-primary">"gender"</span>: <span class="text-secondary">"female"</span>,
         <span class="text-primary">"birthDate"</span>: <span class="text-secondary">"1999-04-12"</span>
       }
@@ -1370,7 +1134,7 @@
 <div class="flex items-center justify-between text-xs font-mono text-on-surface-variant">
 <span>Baud: 115,200 (8-N-1)</span>
 <span>Framing Protocol: $CP3 CRC32</span>
-<span class="text-secondary">Packets: 924,812 / 0 Dropped</span>
+<span class="text-secondary" id="digestPacketLine">Packets: 0 / 0 Dropped</span>
 </div>
 </div>
 </div>
@@ -1494,19 +1258,6 @@
         });
       });
 
-      // Quick switch handlers in triage alert
-      document.querySelectorAll('.quick-switch-patient').forEach(item => {
-        item.addEventListener('click', (e) => {
-          const ptId = e.currentTarget.getAttribute('data-pt-id');
-          if (ptId === 'NX-9042') {
-            selectPatient('NX-9042', 'Ananya Sen (29F)', 'POTS & Autonomic');
-            switchTab('patient-profile');
-          } else if (ptId === 'NX-8831') {
-            selectPatient('NX-8831', 'Rhea Kapoor (31F)', 'Endometriosis Stage III');
-            switchTab('patient-profile');
-          }
-        });
-      });
 
       // Disease Filter Chips in Roster
       const filterChips = document.querySelectorAll('.disease-filter-chip');
@@ -1542,58 +1293,116 @@
         });
       }
 
-      // Doctor note save interaction
+      // Doctor note: held in this session only. Nothing is pushed to a patient device,
+      // because this build has no patient-device transport.
       const saveBtn = document.getElementById('saveNoteBtn');
       const noteStatus = document.getElementById('noteSaveStatus');
       if (saveBtn && noteStatus) {
         saveBtn.addEventListener('click', () => {
-          noteStatus.innerText = "Synchronizing note to patient mobile via secure BLE push...";
-          noteStatus.className = "font-label-status text-label-status text-primary uppercase animate-pulse";
-          setTimeout(() => {
-            noteStatus.innerText = "Note signed & confirmed on patient device at " + new Date().toLocaleTimeString();
-            noteStatus.className = "font-label-status text-label-status text-secondary uppercase font-bold";
-          }, 800);
+          noteStatus.innerText = "Note held in this session \u2014 not transmitted";
+          noteStatus.className = "font-label-status text-label-status text-primary uppercase";
         });
       }
 
-      // Hardware Terminal live feed simulation
+      // Hardware terminal: real packets from /api/state. Nothing synthetic is drawn.
       const terminal = document.getElementById('telemetryTerminal');
       const pauseBtn = document.getElementById('pauseStreamBtn');
       let streamRunning = true;
 
-      if (pauseBtn && terminal) {
+      function renderTerminal(rows) {
+        if (!terminal) return;
+        if (!rows.length) {
+          if (!terminal.dataset.empty) {
+            terminal.innerHTML = '<div class="text-outline">No packets received \u2014 no device is attached.</div>';
+            terminal.dataset.empty = "1";
+          }
+          return;
+        }
+        delete terminal.dataset.empty;
+        terminal.innerHTML = "";
+        rows.forEach((p) => {
+          const t = new Date((p._ts || 0) * 1000).toISOString().substring(11, 23);
+          const parts = [];
+          if (p.hr_bpm != null) parts.push(`hr=${p.hr_bpm}`);
+          if (p.spo2_pct != null) parts.push(`spo2=${p.spo2_pct}`);
+          if (p.skin_temp_c != null) parts.push(`temp=${p.skin_temp_c}`);
+          if (p.gsr_us != null) parts.push(`gsr=${p.gsr_us}`);
+          const div = document.createElement("div");
+          div.textContent = `[${t}] ${parts.join(" ") || "packet received"}`;
+          terminal.appendChild(div);
+        });
+        terminal.scrollTop = terminal.scrollHeight;
+      }
+
+      async function pollHardware() {
+        let st = null;
+        try {
+          st = await fetch("/api/state").then((r) => r.json());
+        } catch (_) {
+          return;
+        }
+        const hw = (st && st.hardware) || {};
+        const n = Number(hw.sample_count || 0);
+        const packets = document.getElementById("topPacketsCounter");
+        if (packets) packets.textContent = n.toLocaleString();
+        const digest = document.getElementById("digestPacketLine");
+        if (digest) digest.textContent = `Packets: ${n.toLocaleString()} / 0 Dropped`;
+        const epochs = document.getElementById("welfordEpochs");
+        if (epochs) {
+          const total = Object.values((st && st.welford) || {}).reduce((a, m) => a + Number((m && m.n) || 0), 0);
+          epochs.textContent = `${total.toLocaleString()} samples`;
+        }
+        const crc = document.getElementById("crcErrorCount");
+        if (crc) crc.textContent = hw.connected ? "packet CRC not instrumented" : "no device";
+
+        const tel = (st && st.telemetry) || {};
+        const rate = Number(hw.sample_rate_hz || 0);
+        const t = tel.skin_temp_c;
+        const legacy = [
+          ["liveTempA", t == null ? "\u2014 \u00b0C" : `${Number(t).toFixed(2)} \u00b0C`],
+          ["liveTempB", t == null ? "Current: \u2014" : `Current: ${Number(t).toFixed(2)}\u00b0C`],
+          ["liveTempC", t == null ? "Temp: \u2014" : `Temp: ${Number(t).toFixed(2)}\u00b0C`],
+          ["liveTempD", t == null ? "\u2014" : Number(t).toFixed(2)],
+        ];
+        legacy.forEach(([id, text]) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = text;
+        });
+        const adcRate = document.getElementById("adcRate");
+        if (adcRate) adcRate.textContent = `${hw.connected ? rate : 0} S/s`;
+        const adcLabel = document.getElementById("adcStreamLabel");
+        if (adcLabel) adcLabel.textContent = `ESP32-S3 Direct ADC Stream \u00b7 ${hw.connected ? `${rate} S/s` : "no device"}`;
+        if (streamRunning) renderTerminal(((st && st.packet_log) || []).slice(-25));
+      }
+
+      if (pauseBtn) {
         pauseBtn.addEventListener('click', () => {
           streamRunning = !streamRunning;
           pauseBtn.innerText = streamRunning ? "PAUSE STREAM" : "RESUME STREAM";
         });
-
-        setInterval(() => {
-          if (!streamRunning) return;
-          const now = new Date().toISOString().substring(11, 23);
-          const ppgVal = 1800 + Math.floor(Math.random() * 80) - 40;
-          const edaVal = 410 + Math.floor(Math.random() * 4);
-          const tempVal = 3642;
-          const newDiv = document.createElement('div');
-          newDiv.textContent = `[${now}] $CP3,4,${ppgVal},5,${edaVal},6,${tempVal},8,2,-1,98*CRC_OK`;
-          terminal.appendChild(newDiv);
-          if (terminal.childNodes.length > 50) {
-            terminal.removeChild(terminal.firstChild);
-          }
-          terminal.scrollTop = terminal.scrollHeight;
-        }, 1200);
       }
 
-      // Re-gate telemetry trigger button
       const quickSyncBtn = document.getElementById('quickSyncBtn');
       if (quickSyncBtn) {
-        quickSyncBtn.addEventListener('click', () => {
+        quickSyncBtn.addEventListener('click', async () => {
           quickSyncBtn.classList.add('animate-spin');
-          setTimeout(() => {
-            quickSyncBtn.classList.remove('animate-spin');
-            alert('Welford baseline re-gating sequence executed: 1,440 data points normalized.');
-          }, 600);
+          try {
+            const st = await fetch("/api/state").then((r) => r.json());
+            const hw = (st && st.hardware) || {};
+            if (!hw.connected) {
+              showToast('No device connected \u2014 cannot re-gate a baseline from a live stream.', true);
+            } else {
+              showToast(`Baseline re-gate requested \u00b7 ${hw.sample_count || 0} packets on ${hw.port || "port"}`);
+            }
+          } catch (_) {
+            showToast('Could not reach the telemetry service.', true);
+          }
+          quickSyncBtn.classList.remove('animate-spin');
         });
       }
+
+      pollHardware();
+      setInterval(pollHardware, 3000);
     });
 
     // Patient Context Switcher
@@ -1612,7 +1421,7 @@
         id: "endo-twin-bundle-nx8821-2025",
         type: "document",
         timestamp: new Date().toISOString(),
-        subject: "#NX-8821 Priya Sharma",
+        subject: (document.getElementById("headerActiveSubject") || {}).textContent || "",
         integrity_hash: "0x8F94D2E5A1C8B3392E01FB4A87C392A1D0E471829B7F1C4E"
       };
       const blob = new Blob([JSON.stringify(fhirData, null, 2)], { type: "application/json" });

@@ -82,6 +82,71 @@
     });
   }
 
+  // Live hardware / cohort figures. Every value here comes from the backend; when no
+  // device is attached the page says so instead of inventing a pair count or a sample rate.
+  function applyLiveStats(stats) {
+    const $ = (id) => document.getElementById(id);
+    const set = (id, text) => {
+      const el = $(id);
+      if (el) el.textContent = text;
+    };
+    const st = stats || {};
+    const hw = st.hardware || {};
+    const by = st.by_branch || {};
+    const n = Number(st.profiles || 0);
+    const pending = Number(st.baseline_pending || 0);
+    const connected = !!hw.connected;
+    const rate = Number(hw.sample_rate_hz || 0);
+
+    set("hw-link-badge", connected
+      ? `ESP32-S3 ${String(hw.mode || "LINK").toUpperCase()} LINKED${rate > 0 ? ` (${rate} S/s)` : ""}`
+      : "DEVICE NOT CONNECTED");
+    set("hw-trim-badge", connected ? "ADC AUTO-TRIM READY" : "ADC \u2014 NO DEVICE");
+
+    set("stat-profiles", String(n));
+    set("stat-branches", n
+      ? [
+          ["PCOS", by.pcos],
+          ["Endo", by.endometriosis],
+          ["T2D", by.diabetes],
+          ["POTS", by.autonomic_pots],
+          ["Thyroid", by.thyroid],
+        ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" \u00b7 ")
+      : "No profiles registered");
+
+    set("stat-nodes", connected ? "1 / 1" : "0 / 0");
+    set("stat-rate", connected ? (rate > 0 ? `LIVE // ${rate} S/s` : "LINKED // AWAITING PACKETS") : "OFFLINE");
+    set("stat-node-list", connected
+      ? `${hw.port || "unknown port"} \u00b7 ${String(hw.provenance || "").toUpperCase()}`
+      : "No hardware nodes detected");
+
+    set("stat-validated", String(Number(st.baseline_validated || 0)));
+    set("stat-total", String(n));
+    set("stat-pending", `${pending} Pending Baseline`);
+    set("stat-drift", `${Number(st.telemetry_samples || 0)} Baseline Samples`);
+
+    const stor = st.storage || {};
+    set("stat-storage", "JSON");
+    set("stat-storage-note", stor.engine || "Plaintext on disk");
+    set("stat-storage-sig", stor.account_store_encrypted ? "Accounts: AES-GCM" : "Accounts: unencrypted");
+
+    set("nvs-state", connected ? "LIVE" : "NO DEVICE");
+    set("nvs-heap", "SRAM Heap: not reported");
+    set("nvs-addr", "\u2014");
+
+    document.querySelectorAll(".cohort-filter-btn").forEach((btn) => {
+      const f = btn.getAttribute("data-filter");
+      const count = f === "all" ? n
+        : f === "pcos" ? (by.pcos || 0)
+        : f === "endo" ? (by.endometriosis || 0)
+        : f === "pots" ? (by.autonomic_pots || 0)
+        : f === "t2d" ? (by.diabetes || 0)
+        : f === "drift" ? pending : 0;
+      const label = (btn.textContent || "").replace(/\s*\(\d+\)\s*$/, "");
+      btn.textContent = `${label} (${count})`;
+    });
+  }
+
   // 2. Profiles Manager Page (/self-learning) — Render ONLY real profile_store subjects
   async function initProfilesPage() {
     if (window.location.pathname !== "/self-learning") return;
@@ -90,21 +155,35 @@
     const activeId = data.active_participant_id || "";
 
     scrubPlaceholders(activeId ? `#${activeId}` : "No Subject", profiles.length);
+    applyLiveStats(data.stats);
 
-    // Scrub hardcoded fake profile cards & fake table rows
-    const fakeMarkers = ["Priya Sharma", "Ananya Roy", "Kavita Malhotra", "Sunita Patel", "Dr. Prototype Bench", "#NX-8821", "#NX-9042", "#NX-8831", "#NX-7719", "#NX-BENCH-00"];
-    document.querySelectorAll("main > * div, main section, main article").forEach((el) => {
-      if (el.children.length > 0 && el.children.length < 10) {
-        const txt = el.textContent || "";
-        if (fakeMarkers.some((m) => txt.includes(m)) && el.className && (el.className.includes("rounded-xl") || el.className.includes("rounded-2xl"))) {
-          el.remove();
-        }
-      }
-    });
-    document.querySelectorAll("tbody tr").forEach((tr) => {
-      const txt = tr.textContent || "";
-      if (fakeMarkers.some((m) => txt.includes(m))) tr.remove();
-    });
+    // Subject dropdown: real profiles only, never a hardcoded roster
+    const subj = document.getElementById("subject-select");
+    if (subj) {
+      subj.innerHTML = profiles.length
+        ? profiles
+            .map(
+              (p) =>
+                `<option class="bg-surface-container-low text-on-surface" value="${p.participant_id}" ${p.active ? "selected" : ""}>#${p.participant_id} \u00b7 ${p.name}</option>`
+            )
+            .join("")
+        : `<option class="bg-surface-container-low text-on-surface" value="">No Subject Selected</option>`;
+      subj.onchange = async () => {
+        if (!subj.value) return;
+        await fetch("/api/self_learning/select", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ participant_id: subj.value }),
+        });
+        showToast(`Switched active twin to #${subj.value}`);
+        initProfilesPage();
+      };
+    }
+
+    // No invented subjects: the static prototype cards are dropped outright and the
+    // grid below is rebuilt from profile_store only.
+    const staticGrid = document.getElementById("subject-cards-container");
+    if (staticGrid) staticGrid.innerHTML = "";
 
     // Inject real subjects grid right inside main
     const main = document.querySelector("main");
@@ -356,6 +435,7 @@
     if (!window.location.pathname.includes("/calibrate")) return;
     const data = await fetch("/api/self_learning/profiles").then((r) => r.json()).catch(() => ({ profiles: [] }));
     const profiles = data.profiles || [];
+    applyLiveStats(data.stats);
     const active = profiles.find((p) => p.active) || profiles[0];
     scrubPlaceholders(active ? `${active.name} (#${active.participant_id})` : "No Subject Selected", profiles.length);
 
