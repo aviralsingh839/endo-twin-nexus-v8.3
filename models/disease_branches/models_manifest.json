@@ -5,12 +5,15 @@
     "pcos": {
       "methodology": "VALIDATED_ML_MODEL",
       "validated_ml_model": true,
-      "cohort": "Real Clinical PCOS Cohort (data/public/PCOS_data.csv, N=541)",
+      "cohort": "Public Kaggle PCOS cohort (data/public/PCOS_data.csv, N=541, Kerala, India)",
       "validation_protocol": "V11.0 5x5 Repeated Stratified Cross-Validation (Leakage-Free Nested Pipeline + Participant-Aggregated Bootstrap)",
-      "tier_a_wearable_symptoms_roc_auc": 0.884,
-      "tier_c_full_clinical_roc_auc": 0.957,
+      "tier_a_wearable_symptoms_roc_auc": 0.896,
+      "tier_c_full_clinical_roc_auc": 0.96,
       "guideline_reference": "Rotterdam 2003 / International Evidence-Based PCOS Guideline 2023",
-      "honesty_note": "Validated on real clinical cohort (N=541). Research risk-screening prototype, not a medical diagnosis."
+      "honesty_note": "Validated on real clinical cohort (N=541). Research risk-screening prototype, not a medical diagnosis.",
+      "tier_b_labs_roc_auc": 0.896,
+      "tier_b_note": "Tier B (labs, no ultrasound) matches Tier A (0.896 vs 0.896): serum AMH/LH/FSH add no discrimination over symptoms+vitals in this cohort. Ultrasound is what moves the model.",
+      "tier_c_caveat": "Follicle counts are themselves a Rotterdam criterion, so Tier C (0.960) carries incorporation bias and is NOT a screening claim. Screening performance is Tier A (0.896) only."
     },
     "diabetes": {
       "methodology": "GUIDELINE_ANCHORED_CLINICAL_DECISION_RULE",

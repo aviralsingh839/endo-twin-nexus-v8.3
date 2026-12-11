@@ -1,7 +1,7 @@
 # ENDO-TWIN NEXUS — Clinical Screening Models & Evaluation Protocol
 
 > **Clinical Decision Support Notice**  
-> *Retrospective, single-site public dataset evaluation (N=541 patients: 177 PCOS+, 364 Normal Controls). Intended strictly for non-invasive risk screening and clinical decision support under qualified clinician supervision. Does not produce a standalone primary medical diagnosis.*
+> *Retrospective evaluation on the public Kaggle PCOS cohort (Kerala, India; N=541: 177 PCOS+, 364 Normal Controls). Single cohort, no external validation yet. Intended strictly for non-invasive risk screening and clinical decision support under qualified clinician supervision. Does not produce a standalone primary medical diagnosis.*
 
 ---
 
@@ -28,7 +28,9 @@ To provide honest clinical reporting without target leakage or circular diagnost
 3. **Tier C: Tier B + Ultrasound Morphology (25 features)**  
    Tier B features combined with transvaginal pelvic ultrasound antral follicle counts (Left/Right) and endometrial thickness.  
    > [!IMPORTANT]
-   > **Diagnostic Circularity Note:** Antral follicle count (>= 12-20 follicles) is an explicit component of the Rotterdam 2003 diagnostic criteria. Consequently, including follicle counts in Tier C inflates ROC-AUC to ~0.96. However, wearable devices cannot measure ultrasound morphology; **Tier A (ROC-AUC ~0.88)** represents the genuine screening capability accessible to wearable digital twins.
+   > **Diagnostic Circularity Note:** Antral follicle count (>= 12-20 follicles) is an explicit component of the Rotterdam 2003 diagnostic criteria. Consequently, including follicle counts in Tier C inflates ROC-AUC to 0.960 (incorporation bias: part of the label is an input). Wearable devices cannot measure ultrasound morphology; **Tier A (ROC-AUC 0.896)** is the only genuine screening claim.
+   >
+   > **Tier B null result:** Tier B scores 0.896 — identical to Tier A (0.896). Serum AMH/LH/FSH/TSH/PRL/RBS/Vit D add no discrimination over symptoms + vitals in this cohort. Reported as a finding, not omitted; it is the empirical reason this project does not sell "labs make it accurate".
 
 ---
 

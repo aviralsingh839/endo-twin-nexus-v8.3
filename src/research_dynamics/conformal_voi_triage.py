@@ -173,6 +173,102 @@ def _incremental_cost_to_full_workup(step2_panel: str, costs_inr: Dict[str, floa
     return max(0.0, full_cost - paid)
 
 
+def _participant_bootstrap_bounds(
+    records: Dict[str, Dict[str, List[Any]]],
+    policy: str,
+    confidence_level: float = 0.90,
+    n_boot: int = 1000,
+    random_state: int = 42,
+) -> Dict[str, float]:
+    """One-sided 95% lower confidence bound on coverage, resampling PARTICIPANTS not rows.
+
+    Every participant appears once per CV repeat (5x), so row-wise bootstrapping would
+    understate the CI. Clustering by participant keeps the repeat structure intact.
+    """
+    rec = records[policy]
+    ids = np.asarray(rec["ids"])
+    covered = np.array([int(yt in ps) for yt, ps in zip(rec["y_true"], rec["pred_sets"])], dtype=float)
+    abstained = np.array([int(len(ps) != 1) for ps in rec["pred_sets"]], dtype=float)
+    costs = np.asarray(rec["costs"], dtype=float)
+
+    uniq = np.unique(ids)
+    rows_by_pid = {pid: np.flatnonzero(ids == pid) for pid in uniq}
+    rng = np.random.RandomState(random_state)
+    cov_draws, abst_draws, cost_draws = [], [], []
+    for _ in range(n_boot):
+        draw = rng.choice(uniq, size=len(uniq), replace=True)
+        rows = np.concatenate([rows_by_pid[pid] for pid in draw])
+        cov_draws.append(covered[rows].mean())
+        abst_draws.append(abstained[rows].mean())
+        cost_draws.append(costs[rows].mean())
+
+    q_low = (1.0 - confidence_level) / 2.0  # 0.05: one-sided 95% bound at alpha=0.10
+    q_high = 1.0 - q_low
+    return {
+        "coverage_lcb": round(float(np.quantile(cov_draws, q_low)), 4),
+        "coverage_ucb": round(float(np.quantile(cov_draws, q_high)), 4),
+        "abstain_ucb": round(float(np.quantile(abst_draws, q_high)), 4),
+        "cost_ucb_inr": round(float(np.quantile(cost_draws, q_high)), 1),
+    }
+
+
+def build_exact_replay_pareto_audit(
+    records: Dict[str, Dict[str, List[Any]]],
+    strategy_summary: Dict[str, Any],
+    confidence_level: float = 0.90,
+    min_coverage_lcb: float = 0.88,
+    max_abstain: float = 0.25,
+    min_sensitivity: float = 0.60,
+    max_ece: float = 0.10,
+) -> Dict[str, Any]:
+    """Replay every policy on the SAME frozen folds and pick the cheapest gate-passing one.
+
+    Full observation (all 541 patients have Tier A+B+C) makes this exact: no propensity
+    model and no importance weighting are needed to evaluate an adaptive policy.
+    """
+    policies = []
+    for name, summary in strategy_summary.items():
+        bounds = _participant_bootstrap_bounds(records, name, confidence_level)
+        passed = (
+            bounds["coverage_lcb"] >= min_coverage_lcb
+            and summary["final_abstain_rate"] <= max_abstain
+            and summary["sensitivity_at_90_specificity"] >= min_sensitivity
+            and summary["ece"] <= max_ece
+        )
+        policies.append({
+            "policy": name,
+            "mean_cost_inr": summary["mean_cost_inr"],
+            "cost_saved_pct": summary["cost_saved_pct"],
+            "coverage": summary["empirical_conformal_coverage"],
+            **bounds,
+            "abstain": summary["final_abstain_rate"],
+            "sensitivity_at_90_specificity": summary["sensitivity_at_90_specificity"],
+            "ece": summary["ece"],
+            "passes_gate": bool(passed),
+        })
+
+    frontier = [
+        p["policy"] for p in policies
+        if not any(
+            (q["mean_cost_inr"] <= p["mean_cost_inr"] and q["coverage_lcb"] >= p["coverage_lcb"])
+            and (q["mean_cost_inr"] < p["mean_cost_inr"] or q["coverage_lcb"] > p["coverage_lcb"])
+            for q in policies
+        )
+    ]
+    eligible = sorted((p for p in policies if p["passes_gate"]), key=lambda p: p["mean_cost_inr"])
+    return {
+        "protocol": "Exact policy replay on frozen 25-fold models; participant-clustered bootstrap, 1000 draws",
+        "selection_rule": (
+            f"cheapest policy with coverage_lcb>={min_coverage_lcb}, abstain<={max_abstain}, "
+            f"sens@90%spec>={min_sensitivity}, ece<={max_ece}"
+        ),
+        "policies": policies,
+        "pareto_frontier": frontier,
+        "selected_policy": eligible[0]["policy"] if eligible else "NOT VALIDATED",
+        "verdict": "PASS" if eligible else "NOT VALIDATED",
+    }
+
+
 def run_conformal_voi_triage_benchmark(
     data_path: Path = ROOT / "data" / "public" / "PCOS_data.csv",
     output_json_path: Optional[Path] = ROOT / "models" / "trained" / "conformal_voi_triage.json",
@@ -384,6 +480,19 @@ def run_conformal_voi_triage_benchmark(
         target_coverage=confidence_level,
     )
 
+    patient_records = {
+        name: {
+            "ids": [int(i) for i in rec["ids"]],
+            "y": [int(v) for v in rec["y_true"]],
+            "covered": [int(v in ps) for v, ps in zip(rec["y_true"], rec["pred_sets"])],
+            "abstain": [int(len(ps) != 1) for ps in rec["pred_sets"]],
+            "cost_inr": [float(c) for c in rec["costs"]],
+            "step": list(rec["steps_used"]),
+        }
+        for name, rec in records.items()
+    }
+    pareto_audit = build_exact_replay_pareto_audit(records, strategy_summary, confidence_level)
+
     output = {
         "protocol": {
             "name": "Cost-Aware Conformal Value-of-Information (C-VoI) Stepwise PCOS Triage",
@@ -398,7 +507,13 @@ def run_conformal_voi_triage_benchmark(
         "candidate_followup_ranking": ranked_candidates,
         "strategy_comparison": strategy_summary,
         "cvoi_subgroup_fairness_audit": subgroup_audit,
-        "disclaimer": "Research triage simulation on N=541 retrospective clinic records; prospective validation required before clinical deployment.",
+        "exact_replay_pareto_audit": pareto_audit,
+        "patient_records": patient_records,
+        "disclaimer": (
+            "Research triage simulation replaying the public Kaggle PCOS cohort "
+            "(data/public/PCOS_data.csv, N=541, Kerala, India); prospective external validation "
+            "required before any clinical deployment."
+        ),
     }
 
     if output_json_path is not None:

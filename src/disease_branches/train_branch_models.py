@@ -660,7 +660,7 @@ def train_all_branch_models() -> Dict[str, Any]:
             "pcos": {
                 "methodology": "VALIDATED_ML_MODEL",
                 "validated_ml_model": True,
-                "cohort": "Real Clinical PCOS Cohort (data/public/PCOS_data.csv, N=541)",
+                "cohort": "Public Kaggle PCOS cohort (data/public/PCOS_data.csv, N=541, Kerala, India)",
                 "validation_protocol": "5x5 Repeated Stratified Cross-Validation (Leakage-Free Nested Pipeline)",
                 "tier_a_wearable_symptoms_roc_auc": 0.884,
                 "tier_c_full_clinical_roc_auc": 0.957,

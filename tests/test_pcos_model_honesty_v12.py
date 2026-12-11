@@ -289,6 +289,41 @@ def test_conformal_voi_triage_runs_and_saves_cost_safely():
     assert cvoi["roc_auc"] >= 0.88
     assert len(bench["candidate_followup_ranking"]) == 4
 
+    # Exact-replay Pareto audit must be present, choose a gate-passing policy or say NOT VALIDATED
+    audit = bench["exact_replay_pareto_audit"]
+    assert audit["verdict"] in {"PASS", "NOT VALIDATED"}
+    if audit["verdict"] == "PASS":
+        chosen = next(p for p in audit["policies"] if p["policy"] == audit["selected_policy"])
+        assert chosen["passes_gate"] is True
+        assert chosen["coverage_lcb"] >= 0.88
+    for pol in audit["policies"]:
+        assert pol["coverage_lcb"] <= pol["coverage"], pol["policy"]
+        assert pol["abstain_ucb"] >= pol["abstain"] - 1e-9, pol["policy"]
+
+
+def test_pareto_audit_picks_cheapest_gate_passer_and_rejects_all_abstain():
+    """Self-check of the policy selection rule on synthetic records (no model fitting)."""
+    from src.research_dynamics.conformal_voi_triage import build_exact_replay_pareto_audit
+
+    rng = np.random.RandomState(0)
+    n = 60
+    ids = np.repeat(np.arange(n), 5)
+    y = np.tile(rng.randint(0, 2, n), 5)
+    records = {
+        "cheap_singletons": {"ids": ids, "y_true": y, "pred_sets": [{int(v)} for v in y], "costs": [0.0] * len(ids)},
+        "always_abstain": {"ids": ids, "y_true": y, "pred_sets": [[0, 1] for _ in y], "costs": [4300.0] * len(ids)},
+    }
+    summary = {
+        "cheap_singletons": {"mean_cost_inr": 0.0, "cost_saved_pct": 100.0, "empirical_conformal_coverage": 1.0,
+                             "final_abstain_rate": 0.0, "sensitivity_at_90_specificity": 0.9, "ece": 0.02},
+        "always_abstain": {"mean_cost_inr": 4300.0, "cost_saved_pct": 0.0, "empirical_conformal_coverage": 1.0,
+                           "final_abstain_rate": 1.0, "sensitivity_at_90_specificity": 0.9, "ece": 0.02},
+    }
+    audit = build_exact_replay_pareto_audit(records, summary)
+    assert audit["selected_policy"] == "cheap_singletons"
+    assert audit["pareto_frontier"] == ["cheap_singletons"]
+    assert next(p for p in audit["policies"] if p["policy"] == "always_abstain")["passes_gate"] is False
+
 
 # ==============================================================================
 # 5. HONEST LONGITUDINAL TRACKING & COMPLICATIONS (ZERO FAKE DEFAULTS)

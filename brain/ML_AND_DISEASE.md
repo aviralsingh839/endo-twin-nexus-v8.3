@@ -4,6 +4,23 @@
 
 ---
 
+## 0. Headline numbers (source of truth: `models/trained/honest_eval.json`)
+
+Public Kaggle PCOS cohort, Kerala India, N=541 (177+/364-), 5x5 nested CV, 25 folds.
+| Tier | Features | ROC-AUC (95% CI) | Bal. acc | Sens@90%spec | ECE |
+|---|---|---|---|---|---|
+| A | 15, no labs | 0.8961 (0.8641-0.9231) | 0.826 | 0.757 | 0.044 |
+| B | 22, + serum panel | 0.8957 (0.8628-0.9234) | 0.815 | 0.740 | 0.045 |
+| C | 25, + ultrasound | 0.9600 (0.9422-0.9746) | 0.893 | 0.876 | 0.040 |
+
+- **Tier B is a null result**: equal to Tier A. Labs without imaging add no discrimination here.
+- **Tier C has incorporation bias**: follicle counts are a Rotterdam criterion, so 0.96 is not a screening claim. Tier A is the screening claim.
+- Never call N=541 "private clinic data" — it is the public Kaggle/Kerala cohort.
+- C-VoI triage: `src/research_dynamics/conformal_voi_triage.py` → `models/trained/conformal_voi_triage.json`, which also carries `exact_replay_pareto_audit` (participant-clustered bootstrap LCB + policy selection) and `patient_records` (re-auditable without refitting).
+- **C-VoI exact-replay verdict (negative for its own headline):** the cheapest gate-passing policy is `tier_a_only` at ₹0. `conformal_voi_stepwise_triage` costs ₹1,233.6/pt and sits on the Pareto frontier only for **+3.1 pp coverage** (0.937 vs 0.906) while abstaining **more** (18.9% vs 17.6%). "−71.3% cost" is against full workup (₹4,300), **not** against the free policy — never quote it alone.
+
+---
+
 ## 1. Five Multi-Disease Branches (`src/disease_branches/`)
 
 Each disease branch is isolated, has its own clinical engine, trained `.joblib` model, and self-learning twin support.

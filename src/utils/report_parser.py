@@ -165,7 +165,7 @@ class ClinicalReportParser:
             rec["BMI"] = float(profile.get("bmi") or 24.5)
             rec["Waist(inch)"] = float(profile.get("waist_cm") or 32.0)
             rec["Cycle length(days)"] = float(profile.get("usual_cycle_length_days") or 28.0)
-            rec["Cycle(R/I)"] = 2 if profile.get("cycle_irregular") else 1
+            rec["Cycle(R/I)"] = 4 if profile.get("cycle_irregular") else 2  # canonical CSV encoding: 4=irregular, 2=regular
             if profile.get("glucose_mg_dl") is not None:
                 rec["RBS(mg/dl)"] = float(profile["glucose_mg_dl"])
             if profile.get("systolic_bp") is not None:
@@ -178,7 +178,7 @@ class ClinicalReportParser:
             pcos_target = rec["PCOS (Y/N)"]
             rec["Age (yrs)"] = 25.0
             rec["BMI"] = 27.5 if pcos_target == 1 else 22.8
-            rec["Cycle(R/I)"] = 2 if pcos_target == 1 else 1
+            rec["Cycle(R/I)"] = 4 if pcos_target == 1 else 2  # canonical CSV encoding: 4=irregular, 2=regular
             rec["Cycle length(days)"] = 46.0 if pcos_target == 1 else 28.0
             rec["hair growth(Y/N)"] = 1 if pcos_target == 1 else 0
             rec["Pimples(Y/N)"] = 1 if pcos_target == 1 else 0

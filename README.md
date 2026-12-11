@@ -186,19 +186,21 @@ Launch the master interactive console:
 
 ## 5. Trained AI Screening Models & Honest Evaluation
 
-> **Clinical Evaluation Notice:** Retrospective, single-site public clinical cohort (`data/public/PCOS_data.csv`, $N=541$; 177 PCOS+, 364 Normal Controls). Intended strictly for non-invasive risk screening and clinical decision support under clinician supervision. Does not provide a standalone primary medical diagnosis.
+> **Clinical Evaluation Notice:** Retrospective evaluation on the public Kaggle PCOS cohort (`data/public/PCOS_data.csv`, Kerala, India, $N=541$; 177 PCOS+, 364 Normal Controls). Single cohort, no external validation yet. Intended strictly for non-invasive risk screening and clinical decision support under clinician supervision. Does not provide a standalone primary medical diagnosis.
 
 All models are audited via **Repeated Stratified 5x5 Cross-Validation (25 folds, zero test-fold leakage)** with empirical 95% bootstrap confidence intervals:
 
 * **Tier A: Wearable-Feasible + Clinical Symptoms (15 features, zero labs / ultrasound):**
-  * **ROC-AUC:** **`0.8842`** (95% CI: `[0.8706, 0.8982]`)
-  * **Balanced Accuracy:** **`78.3%`** | **PR-AUC:** **`0.7890`**
-  * **Sensitivity @ 90% Specificity:** **`69.9%`** | **ECE:** **`0.0318`**
-  * **Clinical Gate Verdict:** **`PASS`**
+  * **ROC-AUC:** **`0.8961`** (95% CI: `[0.8641, 0.9231]`)
+  * **Balanced Accuracy:** **`82.6%`** | **PR-AUC:** **`0.8212`**
+  * **Sensitivity @ 90% Specificity:** **`75.7%`** | **ECE:** **`0.0445`**
+  * **Clinical Gate Verdict:** **`PASS`** — this is the only **screening** claim.
 * **Tier B: Tier A + Laboratory Biomarkers (22 features, AMH/LH/FSH/TSH/PRL/RBS/Vit D):**
-  * **ROC-AUC:** **`0.8844`** (95% CI: `[0.8703, 0.8977]`) | Gate Verdict: **`PASS`**
+  * **ROC-AUC:** **`0.8957`** (95% CI: `[0.8628, 0.9234]`) | Gate Verdict: **`PASS`**
+  * *Honest finding: Tier B is statistically indistinguishable from Tier A — labs without imaging add no discrimination in this cohort. Reported, not hidden.*
 * **Tier C: Tier B + Ultrasound Morphology (25 features, Antral Follicles & Endometrium):**
-  * **ROC-AUC:** **`0.9569`** (95% CI: `[0.9490, 0.9648]`) | Gate Verdict: **`PASS`**
+  * **ROC-AUC:** **`0.9600`** (95% CI: `[0.9422, 0.9746]`) | Gate Verdict: **`PASS`**
+  * *Incorporation bias: follicle counts are themselves a Rotterdam criterion, so 0.96 is measured with part of the answer in the input. Not a screening claim.*
   * *Note: Antral follicle count defines Rotterdam diagnosis, explaining the metric jump. Tier A represents genuine wearable screening capability.*
 * **Secondary Conditions (Transparent Clinical Guideline Engines):**
   * **Type 2 Diabetes & Insulin Resistance:** ADA 2024 Standards of Care rule flag.
