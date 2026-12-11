@@ -73,6 +73,7 @@ class Account:
     verifier: str
     kdf_n: int
     created_at: str
+    consent_at: str = ""
 
     def public(self) -> Dict[str, str]:
         return {
@@ -81,6 +82,7 @@ class Account:
             "patient_id": self.patient_id,
             "display_name": self.display_name,
             "created_at": self.created_at,
+            "consent_at": self.consent_at,
         }
 
 
@@ -91,6 +93,7 @@ class Session:
     role: str
     patient_id: str
     display_name: str
+    consent_at: str
     created: float
     last_seen: float
 
@@ -144,6 +147,16 @@ class AuthStore:
     def list_accounts(self) -> List[Dict[str, str]]:
         return [Account(**r).public() for r in self._load().values()]
 
+    def delete(self, username: str) -> Account:
+        """Password-verified account removal; the caller also wipes clinical records."""
+        accounts = self._load()
+        record = accounts.pop(username.strip().lower(), None)
+        if record is None:
+            raise AuthError("No such account.")
+        with self._lock:
+            self._save(accounts)
+        return Account(**record)
+
     def register(
         self,
         username: str,
@@ -181,6 +194,7 @@ class AuthStore:
             verifier=_b64e(hash_password(password, salt)),
             kdf_n=SCRYPT_N,
             created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            consent_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
         accounts[username] = record.__dict__.copy()
         with self._lock:
@@ -221,6 +235,7 @@ class AuthStore:
             verifier=_b64e(hash_password(new_password, salt)),
             kdf_n=SCRYPT_N,
             created_at=account.created_at,
+            consent_at=account.consent_at,
         )
         accounts[account.username] = record.__dict__.copy()
         with self._lock:
@@ -245,6 +260,7 @@ class SessionManager:
                 role=account.role,
                 patient_id=account.patient_id,
                 display_name=account.display_name,
+                consent_at=account.consent_at,
                 created=now,
                 last_seen=now,
             )

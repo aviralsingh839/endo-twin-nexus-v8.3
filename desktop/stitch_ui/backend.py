@@ -977,6 +977,11 @@ def create_app(
     async def api_auth_register(payload: Dict[str, Any], request: Request):
         if auth is None:
             return JSONResponse({"ok": False, "error": "Authentication is disabled on this workstation."}, status_code=503)
+        if payload.get("consent") is not True:
+            return JSONResponse(
+                {"ok": False, "error": "Please accept the research-prototype notice to create an account."},
+                status_code=400,
+            )
         try:
             account = auth.register(
                 username=str(payload.get("username") or ""),
@@ -1023,9 +1028,34 @@ def create_app(
                     "role": session.role,
                     "patient_id": session.patient_id,
                     "display_name": session.display_name,
+                    "consent_at": session.consent_at,
                 },
             }
         )
+
+    @app.post("/api/auth/delete_account")
+    async def api_auth_delete_account(payload: Dict[str, Any], request: Request):
+        """Right to erasure: removes the account and this participant's clinical records."""
+        session = getattr(request.state, "session", None)
+        if auth is None or session is None:
+            return JSONResponse({"ok": False, "error": "Authentication required."}, status_code=401)
+        try:
+            auth.verify(session.username, str(payload.get("password") or ""))
+            account = auth.delete(session.username)
+        except AuthError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        if account.patient_id:
+            for branch in DiseaseBranchType:
+                try:
+                    raw = GLOBAL_BRANCH_STORE._load_branch_profiles_json(branch.value)
+                    if raw.get("people", {}).pop(account.patient_id, None) is not None:
+                        GLOBAL_BRANCH_STORE._save_branch_profiles_json(branch.value, raw)
+                except Exception:
+                    pass
+        sessions.revoke_all()
+        response = JSONResponse({"ok": True, "deleted": account.username, "participant_id": account.patient_id})
+        response.delete_cookie(COOKIE_NAME, path="/")
+        return response
 
     @app.post("/api/auth/password")
     async def api_auth_password(payload: Dict[str, Any], request: Request):

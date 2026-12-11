@@ -42,7 +42,11 @@ Escape hatch, single-user demo only: `--no-auth` (or `ENDO_TWIN_AUTH=off`).
 | Identity | taken from the session, never from the request body (`/api/patient/local_login` returns 410) |
 | Roles | `/doctor` page and `/api/doctor/*` require the `doctor` role |
 | Brute force | 5 failed logins ⇒ 60 s lockout per account |
+| Consent | account creation requires the research-prototype notice; timestamp stored |
+| Erasure | Settings → *Delete Account & Data* removes the account and that participant's records |
 | Transport | `--tls` serves HTTPS with a 0600-key self-signed cert (SAN: localhost, 127.0.0.1, LAN IP) |
+
+See [`PRIVACY.md`](PRIVACY.md) for exactly what is stored where.
 
 Honest limit: clinical records in `data/branches/*.json` stay plaintext because the Qt
 workstations, exporters and CLIs read them directly. Encrypting that store is a separate
@@ -55,6 +59,6 @@ make test-fast          # login, AI engines, UI, architecture boundaries (~15 s)
 make test               # full suite
 ```
 
-The three numbers that matter: `tests/test_secure_login.py` (13 auth tests),
+The three numbers that matter: `tests/test_secure_login.py` (16 auth tests),
 `tests/test_stitch_ai_engines.py` (11 engine contract tests),
 `tests/test_architecture_boundaries.py` (4 Stitch-vs-legacy guards).

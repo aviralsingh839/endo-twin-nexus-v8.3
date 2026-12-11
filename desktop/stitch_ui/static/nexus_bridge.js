@@ -251,6 +251,10 @@
             <button id="pl-signin" type="button" style="flex:1;background:#B8A1F5;color:#0D0B14;border:none;border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Sign In</button>
             <button id="pl-register" type="button" style="flex:1;background:#1C182B;color:#B8A1F5;border:1px solid rgba(184,161,245,0.35);border-radius:8px;padding:10px;font-weight:800;font-size:12px;cursor:pointer;">Create Account</button>
           </div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:11px;color:#A49BB8;line-height:1.4;">
+            <input id="pl-consent" type="checkbox" style="margin-top:2px;"/>
+            <span>I understand this is a research prototype, not a medical device. My data stays on this device and I can delete it any time.</span>
+          </label>
           <div id="pl-status" style="font-size:11px;color:#F2C078;min-height:16px;"></div>
         </div>
       </div>
@@ -267,11 +271,16 @@
         st.textContent = "Username and password are required.";
         return;
       }
+      const consent = document.getElementById("pl-consent").checked;
+      if (mode === "register" && !consent) {
+        st.textContent = "Please accept the research-prototype notice to create an account.";
+        return;
+      }
       st.textContent = mode === "register" ? "Creating encrypted account..." : "Verifying...";
       const res = await fetch(mode === "register" ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, invite, role: wantedRole, display_name: username }),
+        body: JSON.stringify({ username, password, invite, consent: true, role: wantedRole, display_name: username }),
       }).then((r) => r.json()).catch((e) => ({ ok: false, error: String(e) }));
       if (!res.ok) {
         st.textContent = res.error || "Sign in failed.";
@@ -384,6 +393,28 @@
       <div id="cloud-sync-detail" class="mt-2 font-label-mono text-label-mono text-on-surface-variant"></div>
     `;
     settingsTab.appendChild(card);
+
+    const wipe = document.createElement("button");
+    wipe.id = "btn-delete-account";
+    wipe.type = "button";
+    wipe.textContent = "Delete Account & Data";
+    wipe.className = "px-3 py-1 rounded bg-error-container/30 text-error text-xs font-bold ml-2";
+    document.getElementById("btn-patient-signout").parentElement.appendChild(wipe);
+    wipe.onclick = async () => {
+      const password = window.prompt("This deletes your account and all clinical records on this device. Type your password to confirm:");
+      if (!password) return;
+      const res = await fetch("/api/auth/delete_account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      }).then((r) => r.json()).catch(() => ({ ok: false }));
+      if (res.ok) {
+        localStorage.clear();
+        window.location.reload();
+      } else if (typeof window.showToast === "function") {
+        window.showToast(res.error || "Deletion failed", "error");
+      }
+    };
 
     document.getElementById("btn-patient-signout").onclick = async () => {
       await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});

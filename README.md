@@ -17,7 +17,8 @@ make test-fast                  # → login + AI engines + UI + boundary tests (
 **Secure login is on by default.** Passwords are salted scrypt verifiers, the account store is
 AES-GCM encrypted at rest (`data/auth/`, `0600`), sessions are opaque `HttpOnly; SameSite=Strict`
 cookies, identity comes from the session (never the request body), `/api/doctor/*` requires the
-doctor role, and 5 failed logins lock the account for 60 s. `--tls` encrypts transport for
+doctor role, 5 failed logins lock the account for 60 s, account creation requires an explicit
+research-prototype consent, and Settings → *Delete Account & Data* erases the account and its records. `--tls` encrypts transport for
 mobile/LAN clients. Details and the one honest gap: [`QUICKSTART.md`](QUICKSTART.md).
 
 

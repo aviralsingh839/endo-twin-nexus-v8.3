@@ -41,7 +41,9 @@ def client(app):
 
 
 def register(client, username="alice", password="correct-horse-9", **extra):
-    return client.post("/api/auth/register", json={"username": username, "password": password, **extra})
+    return client.post(
+        "/api/auth/register", json={"username": username, "password": password, "consent": True, **extra}
+    )
 
 
 def test_api_is_closed_without_a_session(client):
@@ -136,9 +138,12 @@ def test_remote_registration_needs_the_invite_code(app):
         code = app.state.auth.invite_code
         # TestClient ships client=("testclient", 50000) which counts as loopback, so assert the
         # second-account rule instead: existing accounts always require the invite.
-        assert local.post("/api/auth/register", json={"username": "bob", "password": "hunter2hunter2"}).status_code == 400
         assert local.post(
-            "/api/auth/register", json={"username": "bob", "password": "hunter2hunter2", "invite": code}
+            "/api/auth/register", json={"username": "bob", "password": "hunter2hunter2", "consent": True}
+        ).status_code == 400
+        assert local.post(
+            "/api/auth/register",
+            json={"username": "bob", "password": "hunter2hunter2", "consent": True, "invite": code},
         ).status_code == 200
 
 
@@ -156,3 +161,27 @@ def test_tls_cert_is_generated_with_localhost_san(tmp_path):
     names = {type(n).__name__ for n in cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value}
     assert {"DNSName", "IPAddress"} <= names
     assert ensure_self_signed_cert(tmp_path / "tls", ["192.168.1.50"]) == (cert_path, key_path)
+
+
+def test_registration_requires_explicit_consent(client):
+    res = client.post("/api/auth/register", json={"username": "nope", "password": "correct-horse-9"})
+    assert res.status_code == 400
+    assert "research-prototype notice" in res.json()["error"]
+    assert client.get("/api/auth/me").json()["authenticated"] is False
+
+
+def test_consent_is_recorded_on_the_account(client):
+    register(client)
+    assert client.get("/api/auth/me").json()["user"]["username"] == "alice"
+    assert client.get("/api/auth/me").json()["user"]["consent_at"]
+
+
+def test_account_deletion_erases_the_account_and_its_records(app, client):
+    register(client, patient_id="PT-AUTH-WIPE")
+    assert client.get("/api/state").json()["patient"]["id"] == "PT-AUTH-WIPE"
+    assert client.post("/api/auth/delete_account", json={"password": "wrong"}).status_code == 400
+    res = client.post("/api/auth/delete_account", json={"password": "correct-horse-9"})
+    assert res.status_code == 200, res.text
+    assert res.json()["participant_id"] == "PT-AUTH-WIPE"
+    assert client.get("/api/state").status_code == 401
+    assert app.state.auth.get("alice") is None

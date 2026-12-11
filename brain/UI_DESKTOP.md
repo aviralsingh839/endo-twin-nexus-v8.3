@@ -27,9 +27,10 @@
 
 | Route | Purpose |
 | :--- | :--- |
-| `POST /api/auth/register` | Creates the account; invite required once any account exists or when the client is not loopback |
+| `POST /api/auth/register` | Creates the account; requires `consent: true`; invite required once any account exists or when the client is not loopback |
 | `POST /api/auth/login` | scrypt verify, 5-failure lockout, starts a server-side session, binds the hub to that patient |
 | `POST /api/auth/logout` \| `POST /api/auth/password` | Revoke session / rotate password and kill all sessions |
+| `POST /api/auth/delete_account` | Password-verified erasure: account + participant rows in all 5 branch stores (PRIVACY.md) |
 | `GET /api/auth/me` | Session probe used by the gate (returns `authenticated: false` when absent) |
 | `POST /api/patient/local_login` | Retired → `410`; identity can no longer be claimed by the client |
 
