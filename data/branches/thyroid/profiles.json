@@ -1,6 +1,6 @@
 {
   "branch": "thyroid",
-  "active_participant_id": "PT-THYR-001",
+  "active_participant_id": "TEST-STITCH-DEMO",
   "people": {
     "PT-THYROID-001": {
       "profile": {
@@ -389,6 +389,14 @@
           },
           {
             "timestamp": "2026-12-04T11:19:50",
+            "mood": "Calm",
+            "pain_score": 2,
+            "fatigue_score": 3,
+            "cycle_day": 14,
+            "notes": "Test"
+          },
+          {
+            "timestamp": "2026-12-11T22:39:06",
             "mood": "Calm",
             "pain_score": 2,
             "fatigue_score": 3,
