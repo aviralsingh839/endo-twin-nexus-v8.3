@@ -56,6 +56,11 @@ Read **ONLY** the brain file(s) matching your current task:
 
 ## 3. DO NOT SCAN Blacklist (Saves ~90% Quota)
 
+> **Enforced in code**: `.ignore` at the repo root makes `rg`/grep/glob skip the whole table below, so
+> they are unreachable without `rg -u`. Two generated blobs are in there too:
+> `ENDO_TWIN_NEXUS_V10_Presentation.html` (544k tokens) and `desktop/stitch_ui/static/tailwind.js` (113k).
+> Add a new heavy dir to `.ignore`, not just to this table.
+
 **NEVER** recursively list, search, or read inside these directories unless the user explicitly asks about them:
 
 | Directory | File Count | Why to Skip |

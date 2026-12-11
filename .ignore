@@ -1,0 +1,20 @@
+# Enforces brain/INDEX.md "DO NOT SCAN" blacklist for ripgrep/glob-based tools.
+# Keeps the ~3,000 build artifacts, datasets and doc exports out of search results.
+# Search one of these on purpose with: rg -u "pattern" android/
+android/
+data/
+docs/
+notebooklm_all_docs/
+chrono_pcos_project V8/
+exports/
+catboost_info/
+dist/
+DIST/
+graphify-out/
+showcase_backup/
+.venv/
+
+# Single generated/vendored blobs too heavy to ever load into context
+# (544k and 113k tokens). They stay tracked and on disk, just not searchable.
+ENDO_TWIN_NEXUS_V10_Presentation.html
+desktop/stitch_ui/static/tailwind.js
