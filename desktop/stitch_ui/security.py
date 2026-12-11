@@ -132,8 +132,9 @@ class AuthStore:
         nonce = secrets.token_bytes(12)
         cipher = AESGCM(self._master_key()).encrypt(nonce, json.dumps(accounts).encode(), b"endotwin-accounts-v1")
         tmp = self._accounts_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"v": 1, "nonce": _b64e(nonce), "data": _b64e(cipher)}))
-        os.chmod(tmp, 0o600)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # never 0644, even briefly
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps({"v": 1, "nonce": _b64e(nonce), "data": _b64e(cipher)}))
         tmp.replace(self._accounts_path)
 
     # ---- api -------------------------------------------------------------
