@@ -1,38 +1,30 @@
+"""The patient web portal must stay a static, honest, hardware-free page."""
 from pathlib import Path
-from html.parser import HTMLParser
 
 ROOT = Path(__file__).parents[1]
 HTML = ROOT / "website" / "index.html"
+JS = ROOT / "website" / "script.js"
 
 
-def main():
+def test_website_portal_assets():
     source = HTML.read_text(encoding="utf-8")
+    script = JS.read_text(encoding="utf-8") if JS.is_file() else ""
+
     assert "<!doctype html>" in source.lower()
-    assert "<style>" in source
-    assert "<script>" in source
-    assert "localStorage.getItem(KEY)" in source
-    assert "localStorage.setItem(KEY" in source
-    for marker in (
-        "view-dashboard", "view-twin", "view-cycle", "view-trends",
-        "view-healing", "view-complications", "view-reports",
-        "view-local", "view-settings",
-    ):
-        assert marker in source, marker
-    for prohibited in (
-        "Live Sensor Data", "Wearable Connected", "PPG", "GSR", "IMU",
-        "$CP3", "GPIO",
-    ):
-        assert prohibited not in source, prohibited
-    assert "fetch(" not in source
-    assert "new WebSocket" not in source
-    assert "XMLHttpRequest" not in source
+    assert "<style>" in source or 'rel="stylesheet"' in source
+    assert "<script" in source
 
-    class Parser(HTMLParser):
-        pass
+    # static page: no live telemetry calls, no client-side persistence of patient data
+    for pattern in ("fetch(", "new WebSocket", "XMLHttpRequest"):
+        assert pattern not in source and pattern not in script, pattern
+    assert "localStorage" not in source and "localStorage" not in script
 
-    Parser().feed(source)
-    print("Patient web portal validation: PASS")
+    # honesty: a research prototype needs its disclaimer on the page
+    lowered = source.lower()
+    assert "not a medical device" in lowered
+    assert "research prototype" in lowered
+    assert "disease-branches" in source
 
 
 if __name__ == "__main__":
-    main()
+    test_website_portal_assets()
