@@ -16,7 +16,7 @@ Always prefer running **targeted** test files first, then the full suite when ne
 .venv/bin/pytest -q
 ```
 
-#### Categorized Test Suite Map (`tests/` — 39 files)
+#### Categorized Test Suite Map (`tests/` — 45 files)
 
 **Disease Branches & AI Models**
 - `tests/test_pcos_model_honesty_v12.py` — **V12.0 Pure-Software Honesty, Tier A/B/C Conformal Routing, Cycle(R/I) & Bleeding Separation, C-VoI Triage, Longitudinal Tracking & Continuous ODE**
